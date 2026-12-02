@@ -16,7 +16,7 @@
 
 > *A stream mix console for Linux, not a patchbay.*
 
-![The Mixer: Headphones and Stream masters, then six buses with Headphones and Stream faders (linked), mute, solo, destinations and the apps on each bus, and FX for the mic filters](docs/screenshots/mixer.png)
+![The Mixer: Headphones and Stream masters, then six buses with Headphones and Stream faders (linked), mute, solo, destinations and the apps on each bus, and FX for Studio Voice](docs/screenshots/mixer.png)
 
 
 ## 🌟 Highlights
@@ -29,10 +29,11 @@
 - 🔴 **OBS in one click.** OBS captures `Rostrum Stream Mix` and `Rostrum Mic` separately.
   Preview the setup changes, including muting duplicate captures, and undo applied changes.
   Other application or headphone captures can bypass Rostrum’s bus exclusions.
-- 🎙️ **Local microphone filters.** Optional RNNoise reduces background noise, with a rumble
-  filter, gate, EQ, compressor and limiter. Apply them to the stream and eligible recording apps,
-  or only the stream; audio tools stay plain by default and per-app choices are available.
-  Processing runs inside PipeWire, including after Rostrum quits.
+- 🎙️ **Studio Voice.** Optional local mic processing: RNNoise reduces background noise, with a
+  rumble filter, gate, tone EQ, de-esser, compressor and limiter, and three sounds to start from
+  (Natural, Studio, Noisy desk). Apply it to the stream and eligible recording apps, or only the
+  stream; audio tools stay plain by default and per-app choices are available. Processing runs
+  inside PipeWire, including after Rostrum quits.
 - 👂 **Check your stream mic.** Check Mic records 5 seconds of your Rostrum Mic signal, gain and
   filters included, plays it back in your headphones only, and tells you if the level is good, too
   quiet or too loud. This checks the mic path before OBS, not the audience’s final audio.
@@ -78,7 +79,8 @@ their own checks; source-build CI on Fedora and Arch does not validate this AppI
 ### ✍️ Authors
 
 Rostrum is made by [Rostrum Audio](https://github.com/rostrum-audio). More at
-[getrostrum.dev](https://getrostrum.dev).
+[getrostrum.dev](https://getrostrum.dev), where you can try an interactive demo of the window
+in your browser.
 
 
 ## 🚀 Usage
