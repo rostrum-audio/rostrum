@@ -217,20 +217,23 @@ When OBS is not running, no connection is attempted. Runs with `QT_QPA_PLATFORM=
 
 ## Website hosting
 
-getrostrum.dev is hosted on Cloudflare Pages. The site's source files contain no
-JavaScript or tracking code, set no application cookies, and serve styles and
-images from the same site. Cloudflare processes request information to serve and
-protect the site and provide operational statistics.
+getrostrum.dev is hosted on Cloudflare Pages. The site has no tracking code,
+sets no application cookies, and serves its scripts, styles, fonts and images
+from the same site. The home page's two scripts run the interactive demo with
+sample data and add copy and pause buttons and scroll effects; they make no
+network requests, store nothing in the browser and never use the microphone or
+speakers. The other pages have no JavaScript. Cloudflare processes request
+information to serve and protect the site and provide operational statistics.
 
-Cloudflare adds a Web Analytics script tag to pages on the custom domains.
-Browser checks showed that the site's Content Security Policy blocked the script.
-Delivered HTML can contain this tag even though the site's source files contain
-no JavaScript.
+Cloudflare Web Analytics injection for this zone is turned off (November 11,
+2026). Earlier, custom-domain pages received an injected analytics script tag
+that the site's Content Security Policy blocked. The policy allows scripts only
+from getrostrum.dev itself.
 
 Cloudflare also sends [Network Error Logging](https://developers.cloudflare.com/network-error-logging/)
 headers. Supporting browsers can report failed requests directly to Cloudflare
 without JavaScript. The headers checked on October 26, 2026 disabled reporting of
-successful requests. Blocking the analytics script does not disable NEL or
+successful requests. Turning off Web Analytics does not disable NEL or
 Cloudflare's processing of website requests. These are separate from Rostrum's
 optional app features.
 
