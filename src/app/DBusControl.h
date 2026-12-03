@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/SignalThrottle.h"
+
 #include <QDBusConnection>
 #include <QDBusContext>
 #include <QHash>
@@ -8,6 +10,7 @@
 #include <QObject>
 #include <QSet>
 #include <QStringList>
+#include <QTimer>
 #include <QVariantMap>
 
 class QDBusArgument;
@@ -40,6 +43,7 @@ struct BusLevels
     double phones = 0.0;
     bool muted = false;
     QString destination; // "both", "stream", "phones", or empty
+    bool operator==(const BusLevels &) const = default;
 };
 using BusLevelsList = QList<BusLevels>;
 
@@ -50,6 +54,7 @@ struct BusChat
     bool chat = false;  // the destination is set up
     bool muted = false; // and switched off live
     double volume = 0.0;
+    bool operator==(const BusChat &) const = default;
 };
 using BusChatList = QList<BusChat>;
 
@@ -151,6 +156,12 @@ public Q_SLOTS:
     rostrum::app::BusChatList ListBusChat();
     rostrum::app::ActionInfoList ListActions();
 
+Q_SIGNALS:
+    // Every row of ListBusLevels / ListBusChat when one changes, at most one of each every 50 ms
+    // (SignalThrottle: the first change at once, the latest when the window ends).
+    Q_SCRIPTABLE void BusLevelsChanged(const rostrum::app::BusLevelsList &buses);
+    Q_SCRIPTABLE void BusChatChanged(const rostrum::app::BusChatList &buses);
+
 private:
     void reply(const Error &e);
     QString resolveBus(const QString &text) const;
@@ -163,6 +174,10 @@ private:
     QDBusServiceWatcher *m_watcher = nullptr;
     QHash<QString, QSet<QString>> m_holds; // caller's unique name -> hold actions it pressed
     QVariantMap m_published;
+    QTimer m_levelsWindow;
+    QTimer m_chatWindow;
+    SignalThrottle<BusLevelsList> m_levelsSignal;
+    SignalThrottle<BusChatList> m_chatSignal;
 };
 
 } // namespace rostrum::app

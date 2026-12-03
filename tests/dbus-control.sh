@@ -89,6 +89,32 @@ sleep 0.3
 kill $MON
 check "PropertiesChanged sent" "1" \
     "$(grep -c "PropertiesChanged ('$IFACE', {'MicMuted': <true>" "$XDG_STATE_HOME/monitor.txt")"
+
+# A row change sends the whole list. The latest rows always arrive, and rows equal to the last
+# ones sent are not sent again.
+sent() { grep "\.$1 " "$XDG_STATE_HOME/signals.txt" | tail -n 1 | sed "s/.*\.$1 //"; }
+gdbus monitor --session --dest $DEST --object-path $OBJ >"$XDG_STATE_HOME/signals.txt" 2>&1 &
+MON=$!
+sleep 0.3
+call SetBusVolume game 0.25 >/dev/null
+call SetBusMuted game true >/dev/null
+sleep 0.3
+check "BusLevelsChanged has the new row" "('game', 'Game', 0.25, 0.25, true, 'both')" \
+    "$(sent BusLevelsChanged | grep -oE "\('game'[^)]*\)")"
+check "the last BusLevelsChanged is ListBusLevels" "$(call ListBusLevels)" "$(sent BusLevelsChanged)"
+count=$(grep -c '\.BusLevelsChanged ' "$XDG_STATE_HOME/signals.txt")
+call SetMicFilters true >/dev/null
+call SetMicFilters false >/dev/null
+sleep 0.3
+check "a property change is published" "yes" \
+    "$(grep -q "PropertiesChanged ('$IFACE', {'MicFilters'" "$XDG_STATE_HOME/signals.txt" && echo yes)"
+check "unchanged rows are not sent" "$count" "$(grep -c '\.BusLevelsChanged ' "$XDG_STATE_HOME/signals.txt")"
+call SetBusMuted game false >/dev/null
+call SetBusVolume game 1.0 >/dev/null
+sleep 0.3
+kill $MON
+check "BusLevelsChanged after undoing" "('game', 'Game', 1.0, 1.0, false, 'both')" \
+    "$(sent BusLevelsChanged | grep -oE "\('game'[^)]*\)")"
 check "MicMuted property" "(<true>,)" "$(prop MicMuted)"
 check "toggle mic with no-start" "0" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start --toggle-mic)"
 check "MicMuted after toggle" "(<false>,)" "$(prop MicMuted)"
@@ -166,8 +192,17 @@ check "ChatMic property" "(<false>,)" "$(prop ChatMic)"
 check "ListBusChat row" "('game', false, false, 0.69999999999999996)" "$(chatrow game)"
 check "ListBusChat has no mic" "" "$(chatrow mic)"
 check "ListBusChat has no master" "" "$(chatrow stream)"
+gdbus monitor --session --dest $DEST --object-path $OBJ >"$XDG_STATE_HOME/signals.txt" 2>&1 &
+MON=$!
+sleep 0.3
 call ToggleBusInMix game chat >/dev/null
+sleep 0.3
+kill $MON
 check "first chat press sets it up" "('game', true, false, 0.69999999999999996)" "$(chatrow game)"
+check "BusChatChanged has the new row" "('game', true, false, 0.69999999999999996)" \
+    "$(sent BusChatChanged | grep -oE "\('game'[^)]*\)")"
+check "the last BusChatChanged is ListBusChat" "$(call ListBusChat)" "$(sent BusChatChanged)"
+check "chat leaves BusLevelsChanged alone" "0" "$(grep -c '\.BusLevelsChanged ' "$XDG_STATE_HOME/signals.txt")"
 call ToggleBusInMix game chat >/dev/null
 check "next press switches it off" "('game', true, true, 0.69999999999999996)" "$(chatrow game)"
 call ToggleBusInMix game chat >/dev/null
@@ -325,15 +360,20 @@ check "error name" "GDBus.Error:dev.getrostrum.Rostrum1.Error.NoSuchScene" \
 XML="$(dirname "$0")/../data/$IFACE.xml"
 API_DOC="$(dirname "$0")/../docs/api.md"
 introspected=$(gdbus introspect --session --dest $DEST --object-path $OBJ | sed -n "/interface $IFACE/,/};/p")
-methods=$(printf '%s\n' "$introspected" | grep -oE '^ +[A-Z][A-Za-z]+\(' | tr -d ' (' | sort | tr '\n' ' ')
+# gdbus lists methods and signals the same way, each under its own heading.
+members() { printf '%s\n' "$introspected" | sed -n "/^ *$1:\$/,/^ *[a-z]*:\$/p" | grep -oE '^ +[A-Z][A-Za-z]+\(' | tr -d ' (' | sort | tr '\n' ' '; }
+methods=$(members methods)
 documented=$(grep -oE '<method name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//' | sort | tr '\n' ' ')
 check "introspection matches the XML" "$documented" "$methods"
+signals=$(members signals)
+documented=$(grep -oE '<signal name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//' | sort | tr '\n' ' ')
+check "introspected signals match the XML" "$documented" "$signals"
 properties=$(printf '%s\n' "$introspected" | grep -oE '^ +readonly [^ ]+ [A-Za-z]+' | awk '{print $3}' | sort | tr '\n' ' ')
 documented=$(grep -oE '<property name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//' | sort | tr '\n' ' ')
 check "introspected properties match the XML" "$documented" "$properties"
 # docs/api.md is the reference for people: every member of the XML has its own row there.
 missing=""
-for member in $(grep -oE '<(method|property) name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//'); do
+for member in $(grep -oE '<(method|property|signal) name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//'); do
     grep -qE "^\| \`$member\` \|" "$API_DOC" || missing="$missing $member"
 done
 check "every member has a row in docs/api.md" "" "$missing"

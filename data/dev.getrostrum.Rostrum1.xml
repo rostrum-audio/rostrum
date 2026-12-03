@@ -144,5 +144,17 @@
       <arg type="a(ss)" direction="out"/>
       <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="rostrum::app::ActionInfoList"/>
     </method>
+    <!-- Every ListBusLevels row, sent when any of them changes. At most one every 50 ms: the
+         first change at once, then the latest rows when the 50 ms end. Never sent when the rows
+         equal the last ones sent. Nothing says who made the change. -->
+    <signal name="BusLevelsChanged">
+      <arg name="buses" type="a(ssddbs)" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="rostrum::app::BusLevelsList"/>
+    </signal>
+    <!-- Every ListBusChat row, sent the same way as BusLevelsChanged, with its own 50 ms. -->
+    <signal name="BusChatChanged">
+      <arg name="buses" type="a(sbbd)" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="rostrum::app::BusChatList"/>
+    </signal>
   </interface>
 </node>
