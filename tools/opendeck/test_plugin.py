@@ -52,6 +52,14 @@ class FakeBus:
         self.list_levels = None
         # None answers ListBusChat as a Rostrum before voice chat does (UnknownMethod).
         self.list_chat = None
+        # Whether introspection lists BusLevelsChanged and BusChatChanged, and whether it shows
+        # Rostrum1 at all: Rostrum takes its name before it registers the Control object.
+        self.row_signals = False
+        self.registered = True
+        self.introspect_delay = 0
+        # Rows signalled just after a list call's reply, before the caller resumes.
+        # member -> (signal member, rows).
+        self.rows_after_reply = {}
         self.step_delay = 0
         self.getall_delay = 0
         self.in_flight = 0
@@ -70,9 +78,28 @@ class FakeBus:
             self.on_signal(_signal('PropertiesChanged', 'sa{sv}as', (plugin.IFACE, dict(changed), []),
                                    plugin.PROPS_IFACE, sender=self.owner, path=plugin.OBJECT))
 
+    def emit_rows(self, member, rows, sender=None, signature=None):
+        if self.on_signal is not None:
+            self.on_signal(_signal(member, signature or plugin.ROW_SIGNALS[member][1], (list(rows),),
+                                   plugin.IFACE, sender=sender or self.owner, path=plugin.OBJECT))
+
+    def introspection(self):
+        signals = ''.join(f'<signal name="{member}"><arg name="buses" type="{signature}"/></signal>'
+                          for member, (_kind, signature) in plugin.ROW_SIGNALS.items())
+        rostrum = (f'<interface name="{plugin.IFACE}"><property name="MicMuted" type="b" access="read"/>'
+                   f'<method name="ListBusLevels"><arg type="a(ssddbs)" direction="out"/></method>'
+                   f'{signals if self.row_signals else ""}</interface>')
+        return ('<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"\n'
+                '"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">\n'
+                f'<node>{rostrum if self.registered else ""}'
+                '<interface name="org.freedesktop.DBus.Introspectable"><method name="Introspect">'
+                '<arg name="xml_data" type="s" direction="out"/></method></interface></node>')
+
     async def call(self, destination, path, interface, member, signature='', *args, timeout=2.0):
         result = await self._reply(destination, path, interface, member, signature, *args)
         self._changed(self.changes_after_reply.get(member))
+        if member in self.rows_after_reply:
+            self.emit_rows(*self.rows_after_reply[member])
         return result
 
     async def _reply(self, destination, path, interface, member, signature='', *args):
@@ -90,13 +117,17 @@ class FakeBus:
             if not self.owner:
                 raise plugin.DBusError('org.freedesktop.DBus.Error.NameHasNoOwner', 'no owner')
             return (self.owner,)
-        if interface == plugin.IFACE or member == 'GetAll':
+        if interface in (plugin.IFACE, plugin.INTROSPECT_IFACE) or member == 'GetAll':
             if destination != self.owner:
                 # A unique name that left gets ServiceUnknown from the bus; anything else (the
                 # well-known name) is a plugin bug.
                 if isinstance(destination, str) and destination.startswith(':'):
                     raise plugin.DBusError('org.freedesktop.DBus.Error.ServiceUnknown', destination)
                 raise AssertionError(destination)
+        if member == 'Introspect':
+            if self.introspect_delay:
+                await asyncio.sleep(self.introspect_delay)
+            return (self.introspection(),)
         if member == 'GetAll':
             if self.getall_delay:
                 await asyncio.sleep(self.getall_delay)
@@ -132,6 +163,8 @@ class FakeBus:
                     if row_id == bus_id:
                         level = min(1.0, max(0.0, level + delta))
                         self.list_chat[index] = (row_id, chat, muted, level)
+                        if self.row_signals:
+                            self.emit_rows('BusChatChanged', self.list_chat)
                         return (level,)
                 raise plugin.DBusError(plugin.IFACE + '.Error.InvalidValue', bus_id)
             rows = self.list_levels or []
@@ -150,6 +183,8 @@ class FakeBus:
                     phones = min(1.0, max(0.0, phones + (new - stream)))
                     stream = new
                 rows[index] = (row_id, name, stream, phones, muted, destination)
+                if self.row_signals:
+                    self.emit_rows('BusLevelsChanged', rows)
                 return (new,)
             raise plugin.DBusError(plugin.IFACE + '.Error.NoSuchBus', bus_id)
         finally:
@@ -1069,6 +1104,117 @@ class PluginTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([args[2] for args in self.steps(bus)], [-0.05, -0.01, -0.25, -0.05, -0.12, -0.03])
 
     @unittest.skipUnless(plugin.shutil.which('node'), 'optional inspector check requires Node.js')
+    # Rostrum's change signals.
+
+    def signals_plugin(self, **kwargs):
+        app, bus, runner, events = self.volume_plugin(**kwargs)
+        bus.list_chat = [('game', True, False, 0.7)]
+        bus.row_signals = True
+        return app, bus, runner, events
+
+    def members_since(self, bus, before):
+        return [call['member'] for call in bus.calls[before:]]
+
+    async def test_level_signal_repaints_without_a_list_call(self):
+        app, bus, _, events = self.signals_plugin()
+        await self.appear(app, 'volumeUp', {'bus': 'game', 'side': 'stream'})
+        await self.appear(app, 'bus', {'bus': 'game'}, context='mute')
+        self.assertEqual(self.shown(app)[1], 'Game\nStream 50%')
+        before = len(bus.calls)
+        bus.list_levels[-1] = ('game', 'Game', 0.3, 0.8, True, 'both')
+        bus.emit_rows('BusLevelsChanged', bus.list_levels)
+        self.assertEqual(self.shown(app), (1, 'Game\nStream 30%'))
+        self.assertEqual(self.shown(app, 'mute'), (1, 'Game muted'))
+        self.assertEqual(self.members_since(bus, before), [])
+
+    async def test_chat_signal_repaints_the_chat_side(self):
+        app, bus, _, _ = self.signals_plugin()
+        await self.appear(app, 'volumeUp', {'bus': 'game', 'side': 'chat'})
+        self.assertEqual(self.shown(app), (0, 'Game\nChat 70%'))
+        bus.emit_rows('BusChatChanged', [('game', True, True, 0.4)])
+        self.assertEqual(self.shown(app), (1, 'Game\nChat 40%'))
+
+    async def test_poll_with_signals_lists_only_scenes(self):
+        app, bus, _, _ = self.signals_plugin()
+        await self.appear(app, 'volumeUp', {'bus': 'game'})
+        self.assertIs(app.controls.signals, True)
+        for _ in range(3):
+            before = len(bus.calls)
+            app.last_poll = 0
+            await app.poll()
+            self.assertEqual(self.members_since(bus, before), ['ListScenes'])
+        self.assertEqual([call['member'] for call in bus.calls].count('Introspect'), 1)
+
+    async def test_poll_without_signals_lists_the_rows_every_second(self):
+        app, bus, _, _ = self.volume_plugin()
+        bus.list_chat = [('game', True, False, 0.7)]
+        await self.appear(app, 'volumeUp', {'bus': 'game'})
+        self.assertIs(app.controls.signals, False)
+        before = len(bus.calls)
+        app.last_poll = 0
+        await app.poll()
+        self.assertEqual(self.members_since(bus, before), ['ListBusLevels', 'ListBusChat', 'ListScenes'])
+        bus.list_levels[-1] = ('game', 'Game', 0.2, 0.2, False, 'both')
+        app.last_poll = 0
+        await app.poll()
+        self.assertEqual(self.shown(app)[1], 'Game\n20%')
+
+    async def test_key_up_lists_the_rows_again(self):
+        # The mic cue and a key's state after a press never rest on a signal still on its way.
+        app, bus, _, _ = self.signals_plugin()
+        await self.appear(app, 'bus', {'bus': 'game'})
+        before = len(bus.calls)
+        await self.down(app)
+        await self.up(app)
+        members = self.members_since(bus, before)
+        self.assertIn('ToggleBusMuted', members)
+        self.assertIn('ListBusLevels', members)
+        self.assertIn('ListBusChat', members)
+
+    async def test_rows_before_the_first_poll_do_not_paint(self):
+        # willAppear registers the key, then polls. Rows that come first would paint it Unavailable.
+        app, bus, _, events = self.signals_plugin()
+        app._register({'event': 'willAppear', 'context': 'key', 'action': plugin.PREFIX + 'volumeUp',
+                       'payload': {'settings': {'bus': 'game'}}})
+        await app.controls.ensure_bus()
+        bus.emit_rows('BusChatChanged', bus.list_chat)
+        bus.emit_rows('BusLevelsChanged', bus.list_levels)
+        self.assertEqual(events, [])
+        self.assertEqual(app.buses, {})
+        await app.poll()
+        self.assertEqual(self.shown(app)[1], 'Game\nS50 Me80')
+
+    async def test_held_volume_key_follows_its_own_signals_to_the_end_of_travel(self):
+        self.fast_repeat()
+        app, bus, _, events = self.signals_plugin()
+        bus.list_levels[-1] = ('game', 'Game', 0.92, 0.8, False, 'both')
+        await self.appear(app, 'volumeUp', {'bus': 'game', 'side': 'stream'})
+        await self.down(app)
+        await asyncio.sleep(0.1)
+        # 92% to 97% to 100%, then one step that moves nothing, and no more.
+        self.assertEqual(len(self.steps(bus)), 3)
+        self.assertEqual(app.stepping, {})
+        self.assertEqual(self.alerts(events), 0)
+        self.assertEqual(self.shown(app)[1], 'Game\nStream 100%')
+        self.assertEqual(app.buses['game']['phones'], 0.8)
+
+    async def test_new_rostrum_without_signals_is_listed_again(self):
+        app, bus, _, _ = self.signals_plugin()
+        await self.appear(app, 'volumeUp', {'bus': 'game'})
+        self.assertIs(app.controls.signals, True)
+        bus.owner = ':1.77'
+        bus.row_signals = False
+        bus.list_levels[-1] = ('game', 'Game', 0.1, 0.1, False, 'both')
+        app.controls._on_signal(_signal('NameOwnerChanged', 'sss', (plugin.SERVICE, ':1.42', ':1.77'),
+                                        plugin.BUS_IFACE, sender=plugin.BUS_SERVICE, path=plugin.BUS_PATH))
+        await asyncio.gather(*app.controls._tasks)
+        await asyncio.gather(*app._tasks)
+        self.assertIs(app.controls.signals, False)
+        self.assertEqual(self.shown(app)[1], 'Game\n10%')
+        # The old instance's rows no longer count.
+        bus.emit_rows('BusLevelsChanged', [('game', 'Game', 0.9, 0.9, False, 'both')], sender=':1.42')
+        self.assertEqual(self.shown(app)[1], 'Game\n10%')
+
     def test_inspector_settings_round_trip(self):
         result = subprocess.run(['node', str(ROOT.parent / 'test_inspector.js')], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -1222,10 +1368,14 @@ class ControlsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(buses['mic']['name'], 'Mic')
         self.assertIn('Just Chatting', scenes)
         members = [call['member'] for call in bus.calls]
-        self.assertEqual(members[:5], ['Hello', 'AddMatch', 'AddMatch', 'GetNameOwner', 'GetAll'])
+        self.assertEqual(members[:7], ['Hello', 'AddMatch', 'AddMatch', 'AddMatch', 'AddMatch', 'GetNameOwner',
+                                       'GetAll'])
         rules = [call['args'][0] for call in bus.calls if call['member'] == 'AddMatch']
         self.assertTrue(any('NameOwnerChanged' in rule and plugin.SERVICE in rule for rule in rules))
         self.assertTrue(any('PropertiesChanged' in rule and plugin.IFACE in rule for rule in rules))
+        for member in plugin.ROW_SIGNALS:
+            self.assertTrue(any(f"member='{member}'" in rule and plugin.IFACE in rule and plugin.OBJECT in rule
+                                for rule in rules))
         get_all = next(call for call in bus.calls if call['member'] == 'GetAll')
         self.assertEqual(get_all['destination'], ':1.42')
         self.assertNotEqual(get_all['destination'], plugin.SERVICE)
@@ -1478,6 +1628,162 @@ class ControlsTest(unittest.IsolatedAsyncioTestCase):
         await controls.close()
 
 
+    CHAT = [('game', True, False, 0.7)]
+
+    def with_signals(self, bus):
+        bus.row_signals = True
+        bus.list_levels = list(self.LEVELS)
+        bus.list_chat = list(self.CHAT)
+
+    async def test_signals_are_found_once_and_the_rows_listed_once(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        for _ in range(3):
+            buses, scenes = await controls.snapshot()
+        self.assertIs(controls.signals, True)
+        self.assertEqual(buses['game']['chat'], {'on': True, 'muted': False, 'level': 0.7})
+        self.assertIn('Live', scenes)
+        members = self.members(bus)
+        self.assertEqual(members.count('Introspect'), 1)
+        self.assertEqual(members.count('ListBusLevels'), 1)
+        self.assertEqual(members.count('ListBusChat'), 1)
+        self.assertEqual(members.count('ListScenes'), 3)
+        introspect = next(call for call in bus.calls if call['member'] == 'Introspect')
+        self.assertEqual((introspect['destination'], introspect['path']), (':1.42', plugin.OBJECT))
+
+    async def test_rostrum_without_signals_is_listed_every_time(self):
+        controls, bus, _ = self.controls()
+        bus.list_levels = list(self.LEVELS)
+        bus.list_chat = list(self.CHAT)
+        await controls.snapshot()
+        await controls.snapshot()
+        self.assertIs(controls.signals, False)
+        members = self.members(bus)
+        self.assertEqual(members.count('Introspect'), 1)
+        self.assertEqual(members.count('ListBusLevels'), 2)
+        self.assertEqual(members.count('ListBusChat'), 2)
+
+    async def test_fresh_snapshot_lists_the_rows_again(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        await controls.snapshot()
+        bus.list_levels[-1] = ('game', 'Game', 0.25, 0.8, True, 'both')
+        buses, _ = await controls.snapshot(fresh=True)
+        self.assertEqual(buses['game']['stream'], 0.25)
+        self.assertEqual(self.members(bus).count('ListBusLevels'), 2)
+        self.assertEqual(controls.rows['levels'][-1][2], 0.25)
+
+    async def test_introspection_without_rostrum1_is_asked_again(self):
+        # Rostrum takes its name before it registers the Control object.
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        bus.registered = False
+        await controls.snapshot()
+        self.assertIsNone(controls.signals)
+        bus.registered = True
+        await controls.snapshot()
+        self.assertIs(controls.signals, True)
+        self.assertEqual(self.members(bus).count('Introspect'), 2)
+
+    async def test_failed_or_unreadable_introspection_is_asked_again(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        bus.failures['Introspect'] = TimeoutError
+        await controls.snapshot()
+        self.assertIsNone(controls.signals)
+        del bus.failures['Introspect']
+        with patch.object(bus, 'introspection', return_value='<node><interface name='):
+            await controls.snapshot()
+        self.assertIsNone(controls.signals)
+        await controls.snapshot()
+        self.assertIs(controls.signals, True)
+        self.assertEqual(self.members(bus).count('Introspect'), 3)
+
+    async def test_overlapping_snapshots_introspect_once(self):
+        # A new owner's forced poll can overlap the regular one.
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        bus.introspect_delay = 0.05
+        await controls.ensure_bus()
+        await asyncio.gather(controls.snapshot(), controls.snapshot(), controls.snapshot())
+        self.assertIs(controls.signals, True)
+        self.assertEqual(self.members(bus).count('Introspect'), 1)
+
+    async def test_signals_replace_the_rows(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        seen = []
+        controls.on_rows = lambda rows: seen.append(dict(rows))
+        await controls.snapshot()
+        bus.emit_rows('BusLevelsChanged', [('mic', 'Mic', 0.5, 0.5, True, ''), ('game', 'Game', 0.2, 0.8, False, 'both')])
+        bus.emit_rows('BusChatChanged', [('game', True, True, 0.3)])
+        self.assertEqual(len(seen), 2)
+        buses, _ = await controls.snapshot()
+        self.assertEqual(buses['game']['stream'], 0.2)
+        self.assertTrue(buses['mic']['muted'])
+        self.assertEqual(buses['game']['chat'], {'on': True, 'muted': True, 'level': 0.3})
+        self.assertEqual(self.members(bus).count('ListBusLevels'), 1)
+
+    async def test_rows_from_anyone_else_or_in_another_shape_are_ignored(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        seen = []
+        controls.on_rows = seen.append
+        await controls.snapshot()
+        rows = dict(controls.rows)
+        bus.emit_rows('BusLevelsChanged', [('game', 'Game', 0.0, 0.0, True, 'both')], sender=':1.99')
+        bus.emit_rows('BusLevelsChanged', [('game', 'Game', 0.0, True)], signature='a(ssdb)')
+        message = _signal('BusLevelsChanged', 'a(ssddbs)', ([('game', 'Game', 0.0, 0.0, True, 'both')],),
+                          plugin.IFACE, sender=':1.42', path='/elsewhere')
+        controls._on_signal(message)
+        message = _signal('BusLevelsChanged', 'a(ssddbs)', ([('game', 'Game', 0.0, 0.0, True, 'both')],),
+                          'com.example.Other', sender=':1.42', path=plugin.OBJECT)
+        controls._on_signal(message)
+        self.assertEqual(seen, [])
+        self.assertEqual(controls.rows, rows)
+
+    async def test_signal_that_comes_during_a_list_call_wins(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        newer = [('mic', 'Mic', 1.0, 1.0, False, ''), ('game', 'Game', 0.1, 0.1, False, 'both')]
+        # Read from the same socket buffer as the reply, before the caller resumes.
+        bus.rows_after_reply['ListBusLevels'] = ('BusLevelsChanged', newer)
+        buses, _ = await controls.snapshot()
+        self.assertEqual(buses['game']['stream'], 0.1)
+        self.assertEqual(controls.rows['levels'], newer)
+        bus.rows_after_reply.clear()
+        buses, _ = await controls.snapshot()
+        self.assertEqual(buses['game']['stream'], 0.1)
+
+    async def test_new_owner_is_introspected_again(self):
+        controls, bus, _ = self.controls()
+        self.with_signals(bus)
+        await controls.snapshot()
+        self.assertIs(controls.signals, True)
+        bus.owner = ':1.77'
+        controls._on_signal(_signal('NameOwnerChanged', 'sss', (plugin.SERVICE, ':1.42', ':1.77'),
+                                    plugin.BUS_IFACE, sender=plugin.BUS_SERVICE, path=plugin.BUS_PATH))
+        await asyncio.gather(*controls._tasks)
+        self.assertIsNone(controls.signals)
+        self.assertEqual(controls.rows, {})
+        await controls.snapshot()
+        self.assertIs(controls.signals, True)
+        self.assertEqual(self.members(bus).count('Introspect'), 2)
+        self.assertEqual(self.members(bus).count('ListBusLevels'), 2)
+
+    async def test_lost_bus_forgets_the_signals(self):
+        controls, bus, runner = self.controls()
+        self.with_signals(bus)
+        await controls.snapshot()
+        self.assertIs(controls.signals, True)
+        bus.failures['ListScenes'] = ConnectionError
+        buses, _ = await controls.snapshot()
+        self.assertTrue(controls.cli_only)
+        self.assertIsNone(controls.signals)
+        self.assertEqual(controls.rows, {})
+        self.assertIn(['/test/rostrum', '--no-start', '--list-scenes'], runner.commands)
+        await controls.close()
+
 class MicFeedbackTest(unittest.IsolatedAsyncioTestCase):
     class Backend:
         def __init__(self):
@@ -1485,7 +1791,7 @@ class MicFeedbackTest(unittest.IsolatedAsyncioTestCase):
             self.absent = False
             self.fail_toggle = False
             self.toggles = 0
-        def snapshot(self):
+        def snapshot(self, fresh=False):
             if self.absent:
                 raise plugin.Unavailable()
             return {'mic': {'id': 'mic', 'name': 'Mic', 'muted': self.muted}}, []

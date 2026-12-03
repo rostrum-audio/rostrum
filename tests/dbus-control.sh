@@ -224,6 +224,7 @@ if command -v python3 >/dev/null 2>&1; then
     python3 -B - "$B" "$(dirname "$0")/../tools/opendeck/dev.getrostrum.Rostrum.sdPlugin/plugin.py" <<'PYPLUGIN'
 import asyncio
 import importlib.util
+import subprocess
 import sys
 spec = importlib.util.spec_from_file_location('rostrum_plugin', sys.argv[2])
 plugin = importlib.util.module_from_spec(spec)
@@ -238,12 +239,12 @@ async def exercise(controls, observe):
             assert key in controls.props, controls.props
     await controls.scene('Live')
     for bus in ('mic', 'game', 'stream', 'phones'):
-        before = (await observe.snapshot())[0][bus]['muted']
+        before = (await observe.snapshot(fresh=True))[0][bus]['muted']
         await controls.toggle(bus)
-        assert (await observe.snapshot())[0][bus]['muted'] != before, bus
+        assert (await observe.snapshot(fresh=True))[0][bus]['muted'] != before, bus
         await controls.toggle(bus)
     await controls.panic()
-    assert (await observe.snapshot())[0]['stream']['muted']
+    assert (await observe.snapshot(fresh=True))[0]['stream']['muted']
     await controls.panic()
 
 async def properties_follow_signals(controls):
@@ -266,30 +267,55 @@ async def properties_follow_signals(controls):
     await controls.toggle('mic')
     controls.bus.call = original
 
+async def rows_follow_signals(controls):
+    # Levels and chat set by another client must arrive as BusLevelsChanged and BusChatChanged
+    # decoded from real bytes, with no list call.
+    assert controls.signals is True, controls.signals
+    lists = []
+    original = controls.bus.call
+    async def counting(destination, path, interface, member, *args, **kwargs):
+        if member.startswith('List'):
+            lists.append(member)
+        return await original(destination, path, interface, member, *args, **kwargs)
+    controls.bus.call = counting
+    async def follows(option, value, row):
+        await asyncio.to_thread(subprocess.run, [sys.argv[1], option, value], check=True)
+        for _ in range(40):
+            if row(controls.bus_map()):
+                return
+            await asyncio.sleep(0.025)
+        raise AssertionError((option, value, controls.bus_map()))
+    await follows('--set-volume', 'game.stream=20%', lambda buses: abs(buses['game']['stream'] - 0.2) < 1e-9)
+    await follows('--set-volume', 'game.chat=40%', lambda buses: abs(buses['game']['chat']['level'] - 0.4) < 1e-9)
+    await follows('--action', 'mute_bus_game', lambda buses: buses['game']['muted'])
+    await follows('--action', 'mute_bus_game', lambda buses: not buses['game']['muted'])
+    assert not lists, lists
+    controls.bus.call = original
+
 async def hold_and_release(controls):
-    if not (await controls.snapshot())[0]['mic']['muted']:
+    if not (await controls.snapshot(fresh=True))[0]['mic']['muted']:
         await controls.toggle('mic')
     await controls.press('push_to_talk')
     await asyncio.sleep(0.5)
     assert controls.props['MicMuted'] is False, controls.props
-    assert not (await controls.snapshot())[0]['mic']['muted']
+    assert not (await controls.snapshot(fresh=True))[0]['mic']['muted']
     await controls.release('push_to_talk')
     await asyncio.sleep(0.1)
     assert controls.props['MicMuted'] is True, controls.props
 
 async def mix_controls(controls):
-    buses, _ = await controls.snapshot()
+    buses, _ = await controls.snapshot(fresh=True)
     assert controls.levels is True, controls.levels
     start = buses['game']
     level = await controls.step('game', 'stream', -0.1)
-    game = (await controls.snapshot())[0]['game']
+    game = (await controls.snapshot(fresh=True))[0]['game']
     assert abs(level - max(0.0, start['stream'] - 0.1)) < 1e-9, (level, start)
     assert abs(game['stream'] - level) < 1e-9 and game['phones'] == start['phones'], game
     await controls.toggle_in_mix('game', 'stream')
-    toggled = (await controls.snapshot())[0]['game']
+    toggled = (await controls.snapshot(fresh=True))[0]['game']
     await controls.toggle_in_mix('game', 'stream')
     assert toggled['destination'] != game['destination'], (game, toggled)
-    assert (await controls.snapshot())[0]['game']['destination'] == game['destination']
+    assert (await controls.snapshot(fresh=True))[0]['game']['destination'] == game['destination']
 
 async def main():
     direct = plugin.Controls(executable=sys.argv[1])
@@ -298,6 +324,7 @@ async def main():
     assert not direct.cli_only
     await exercise(direct, direct)
     await properties_follow_signals(direct)
+    await rows_follow_signals(direct)
     await hold_and_release(direct)
     await mix_controls(direct)
 
