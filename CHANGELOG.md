@@ -11,6 +11,12 @@ in the release notes. Each release's page has its notes and downloads:
      volume keys, Java app names and Rostrum Chat Mic. Add their entries here before the next
      release. -->
 
+### Added
+
+- D-Bus signals `BusLevelsChanged` and `BusChatChanged` send the rows of `ListBusLevels` and
+  `ListBusChat` when one changes, at most once every 50 ms each, so motor faders and key lights
+  can follow Rostrum without polling.
+
 ### Fixed
 
 - `rostrum --no-start` with no other option exits with status 0 when Rostrum is running, instead

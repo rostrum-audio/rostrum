@@ -7,8 +7,8 @@ says what can change between versions.
 
 This page is the reference for both. [data/dev.getrostrum.Rostrum1.xml](../data/dev.getrostrum.Rostrum1.xml)
 is the same D-Bus interface in machine-readable form. `tests/dbus-control.sh` checks that a running
-Rostrum, the XML and this page list the same methods and properties. Why the interface is built
-this way is in [audio.md](audio.md#d-bus-and-the-command-line).
+Rostrum, the XML and this page list the same methods, properties and signals. Why the interface
+is built this way is in [audio.md](audio.md#d-bus-and-the-command-line).
 
 ## Reaching Rostrum
 
@@ -159,14 +159,13 @@ object, carrying only the properties that changed.
 | `PerMixLevels` | `b` | Playback buses have separate Stream and Headphones levels. False only when this system has one level per bus ([audio.md](audio.md#without-per-mix-levels)) |
 | `ChatMic` | `b` | Rostrum Chat Mic is in use: some bus has voice chat set up |
 
-### Signals (planned)
+### Signals
 
-Planned for the next release. They are not in Rostrum or in the XML yet; until they are, poll
-`ListBusLevels` and `ListBusChat`.
+Besides `PropertiesChanged`, Rostrum sends the two bus lists when a row in them changes.
 
 | Signal | Arguments | Sent when |
 | --- | --- | --- |
-| `BusLevelsChanged` | `a(ssddbs)`: the rows of `ListBusLevels` | A level, mute, destination or name changes, or the buses do (scene switch, a bus added, removed or moved) |
+| `BusLevelsChanged` | `a(ssddbs)`: the rows of `ListBusLevels` | A level, mute, destination or name changes, or the buses do (scene switch, a bus added or removed). Push to talk, push to mute and panic count: they change the mic's `muted`, and panic the Stream master's too |
 | `BusChatChanged` | `a(sbbd)`: the rows of `ListBusChat` | Voice chat is set up, muted or unmuted, or its level changes, or the buses do |
 
 - **Every row, every time.** A signal carries the whole list, not only the rows that changed. A
@@ -174,9 +173,12 @@ Planned for the next release. They are not in Rostrum or in the XML yet; until t
 - **At most one every 50 ms, sent on both edges.** Leading edge: a change when no signal has gone
   out for 50 ms is sent at once, so a single key press shows without delay. Trailing edge: changes
   in the 50 ms after a signal are gathered, and when that time is up the latest state is sent, so
-  the end of a scene fade or a fader drag is never lost. A steady stream of changes gives one
-  signal every 50 ms. Each signal has its own limit.
+  the end of a fader drag is never lost. A steady stream of changes gives one signal every 50 ms.
+  Each signal has its own limit.
 - **Only real changes.** A list equal to the last one sent is not sent again.
+- **Scene switches send the new levels once.** The rows take the new scene's levels as the switch
+  starts; a scene fade then ramps only what you hear. A motor fader moves to where the fade ends.
+  A switch does not send a signal for each step of the fade.
 - **No sender.** A signal does not say who made the change. Changes a client makes come back to it
   like any other.
 
@@ -292,8 +294,15 @@ gdbus call --session --dest dev.getrostrum.Rostrum --object-path /dev/getrostrum
   --method dev.getrostrum.Rostrum1.StepBusVolume -- game both -0.1
 gdbus call --session --dest dev.getrostrum.Rostrum --object-path /dev/getrostrum/Rostrum/Control \
   --method org.freedesktop.DBus.Properties.GetAll dev.getrostrum.Rostrum1
-# Follow changes: prints a PropertiesChanged line for each one
+# Follow changes: prints PropertiesChanged, BusLevelsChanged and BusChatChanged as they come
 gdbus monitor --session --dest dev.getrostrum.Rostrum --object-path /dev/getrostrum/Rostrum/Control
+```
+
+Only the levels, with `busctl`:
+
+```sh
+busctl --user monitor \
+  --match "type='signal',sender='dev.getrostrum.Rostrum',interface='dev.getrostrum.Rostrum1',member='BusLevelsChanged'"
 ```
 
 A call that Rostrum refuses fails with the error name and a message, for example
@@ -322,7 +331,7 @@ Rostrum 0.1.0 had every method and property above except these:
 | `<bus>.stream` and `<bus>.phones` in `SetBusVolume` and `--set-volume` | 0.4.0 |
 | `StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `PerMixLevels` | next release |
 | `ListBusChat`, `ChatMic`, `<bus>.chat` | next release |
-| `BusLevelsChanged`, `BusChatChanged` signals | planned for the next release |
+| `BusLevelsChanged`, `BusChatChanged` signals | next release |
 | `rostrum --no-start` alone exits 0 when Rostrum is running | next release |
 
 A client that needs a newer member can introspect the object first, or treat
@@ -330,17 +339,17 @@ A client that needs a newer member can introspect the object first, or treat
 
 ## Stability
 
-`dev.getrostrum.Rostrum1` only grows. Once a method, property or error has shipped in a tagged
-release, it keeps its name, arguments and meaning. New ones may be added. A change that would break
-a caller ships as a new interface, `dev.getrostrum.Rostrum2`, and `Rostrum1` keeps working beside
-it for at least one minor release after that.
+`dev.getrostrum.Rostrum1` only grows. Once a method, property, signal or error has shipped in a
+tagged release, it keeps its name, arguments and meaning. New ones may be added. A change that would
+break a caller ships as a new interface, `dev.getrostrum.Rostrum2`, and `Rostrum1` keeps working
+beside it for at least one minor release after that.
 
 The command line follows the same rule for what has been released: its options, exit statuses and
 the columns of the list options stay as they are. New options may be added, and new list columns
 only at the end of a line.
 
-Anything marked "next release" under [Versions](#versions) is on `main` but not yet in a release,
-and anything marked "planned" is not in the code yet. Either may still change until it ships.
+Anything marked "next release" under [Versions](#versions) is on `main` but not yet in a release.
+It may still change until it ships.
 
 Not covered: text meant for people, such as action names and error messages, which is translated
 and may change; the order of `ListActions`; and anything this page does not describe.
