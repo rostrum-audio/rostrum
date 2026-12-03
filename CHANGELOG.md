@@ -15,6 +15,10 @@ in the release notes. Each release's page has its notes and downloads:
 
 - `rostrum --no-start` with no other option exits with status 0 when Rostrum is running, instead
   of 2.
+- Settings no longer offers to replace a newer OpenDeck plugin with Rostrum's older one. It shows
+  Installed (newer) and leaves the plugin alone.
+- The OpenDeck update notice comes back if, after you updated the plugin, an older Rostrum put its
+  own plugin back.
 
 ## [0.4.0] - 2026-11-19
 
