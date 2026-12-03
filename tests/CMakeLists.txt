@@ -104,6 +104,8 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(offscreen_diagnostics PROPERTIES TIMEOUT 45)
     add_test(NAME appimage_audit COMMAND ${Python3_EXECUTABLE} -B
         ${CMAKE_CURRENT_SOURCE_DIR}/test_appimage_audit.py)
+    add_test(NAME set_version COMMAND ${Python3_EXECUTABLE} -B
+        ${CMAKE_CURRENT_SOURCE_DIR}/test_set_version.py)
     rostrum_add_test(tst_releasefeed)
     target_compile_definitions(tst_releasefeed PRIVATE
         ROSTRUM_PYTHON="${Python3_EXECUTABLE}" ROSTRUM_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

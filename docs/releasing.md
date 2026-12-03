@@ -22,7 +22,7 @@ Actions → **Prepare release** → **Run workflow** does steps 1, 2 and 4 below
 
 The new metainfo entry is described by the release notes; edit it afterwards if the app stores
 should say more. A final release moves the date of an existing entry (from a release candidate)
-to the release date.
+to the release date, and releases the changelog ([below](#the-changelog)).
 
 **RELEASE_TOKEN.** `main` is protected, and the workflow's own token cannot push to it. Committing
 a new version needs a repository secret named `RELEASE_TOKEN`: a
@@ -36,10 +36,18 @@ The tag itself is always pushed with the workflow's own token, so the
 
 ## Cut a release by hand
 
-1. Set the version in `CMakeLists.txt` (`project(rostrum VERSION 0.2.0 …)`).
-2. Add a `<release version="0.2.0" date="YYYY-MM-DD">` entry at the top of `<releases>` in
-   [data/dev.getrostrum.Rostrum.metainfo.xml](../data/dev.getrostrum.Rostrum.metainfo.xml), with
-   a short description. `appstreamcli validate --no-net` must still pass.
+1. Set the version with the script Prepare release runs. Leave out `--date` for today.
+
+   ```sh
+   python3 tools/release/set-version.py --version 0.2.0 --notes "One or two plain sentences." --date YYYY-MM-DD
+   ```
+
+   It sets `project(rostrum VERSION 0.2.0 …)` in `CMakeLists.txt`, adds a
+   `<release version="0.2.0" date="YYYY-MM-DD">` entry described by the notes at the top of
+   `<releases>` in [data/dev.getrostrum.Rostrum.metainfo.xml](../data/dev.getrostrum.Rostrum.metainfo.xml),
+   and releases [the changelog](#the-changelog).
+2. Read the change. Edit the metainfo description if the app stores should say more, and the new
+   changelog section if it needs it. `appstreamcli validate --no-net` must still pass.
 3. Run the unit tests and the manual tests that match what changed
    ([manual-tests.md](manual-tests.md)), and merge to `main`.
 4. Tag `main` with an annotated tag. Its message is the release notes: it becomes the GitHub
@@ -54,6 +62,19 @@ The tag itself is always pushed with the workflow's own token, so the
 5. Watch the **Release** workflow. It refuses a tag that does not match the CMake version or has
    no metainfo entry, and publishes nothing if a test or the AppImage check fails.
 6. After it is published, work through [Check the release](#check-the-release).
+
+### The changelog
+
+Write entries in [CHANGELOG.md](../CHANGELOG.md) under `## [Unreleased]` as changes land, in
+Markdown under Added, Changed and Fixed. The release notes stay one or two plain sentences: the
+metainfo, the tag and What's New show them as written.
+
+For a final release, `set-version.py` turns that section into `## [0.2.0] - YYYY-MM-DD`, starts a
+new empty `## [Unreleased]` above it and adds the version's compare link at the bottom. HTML
+comments stay under Unreleased. If the section has no entries, the release notes become the
+version's entry. A pre-release leaves the changelog alone, so its entries stay under Unreleased
+until the final release. The script stops, changing nothing, if `CHANGELOG.md` has no Unreleased
+section or no `[Unreleased]` compare link, or if a comment under Unreleased still says TODO.
 
 **Test build.** Run the workflow by hand (Actions → Release → Run workflow) with the tag field
 empty. It builds and checks the AppImage from the chosen branch and keeps it as a workflow
