@@ -231,6 +231,10 @@ jobs:
     env:
       TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
     steps:
+      # Before the downloads: checkout empties the workspace.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/release
       - uses: actions/download-artifact@v5
         with:
           name: rostrum-${{ needs.appimage.outputs.version }}-appimage
@@ -239,6 +243,21 @@ jobs:
         with:
           name: rostrum-release-notes
           path: .
+      # The update feed follows GitHub's latest release, and GitHub makes every new release latest
+      # unless told otherwise. Only the highest final version may be latest, so a 0.4.1 published
+      # after 0.5.0 leaves the feed on 0.5.0.
+      - name: Decide whether this release becomes latest
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.appimage.outputs.version }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > published-tags.txt
+          latest="$(python3 -B tools/release/is-latest.py --version "$VERSION" < published-tags.txt)"
+          echo "Published final releases: $(tr '\n' ' ' < published-tags.txt)"
+          echo "make_latest for $VERSION: $latest"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
       - name: Publish the GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -246,6 +265,7 @@ jobs:
           name: Rostrum ${{ needs.appimage.outputs.version }}
           body_path: notes.txt
           prerelease: ${{ needs.appimage.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.latest.outputs.latest }}
           fail_on_unmatched_files: true
           # The AppImage, SHA256SUMS and, except for pre-releases, latest.json.
           files: dist/*
