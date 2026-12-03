@@ -102,6 +102,57 @@ private Q_SLOTS:
         QCOMPARE(finished.count(), 1);
         QCOMPARE(opendeck::installedVersion({QStringLiteral("custom"), plugins.path()}), opendeck::bundledVersion());
     }
+
+    // The notice is shown once per bundled plugin. Once that plugin is installed, the record is
+    // cleared, so an older Rostrum's Repair putting its own plugin back brings the notice back.
+    void downgradeAfterInstallNotifiesAgain()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("python3")).isEmpty())
+            QSKIP("The notice needs python3, as the plugin does.");
+        QTemporaryDir plugins;
+        QCOMPARE(opendeck::install({QStringLiteral("custom"), plugins.path()}, true).error, opendeck::Error::None);
+        app::AppController app(nullptr);
+        app.settings().openDeckPluginsFolder = plugins.path();
+        app.settings().openDeckNotifiedVersion = opendeck::bundledVersion(); // shown, then Update
+        app::OpenDeckSetup setup(&app, nullptr);
+        QCOMPARE(setup.actionText(), QStringLiteral("Installed"));
+        QVERIFY(app.settings().openDeckNotifiedVersion.isEmpty());
+
+        setVersion(plugins.path(), QStringLiteral("1.2.0")); // Rostrum 0.4.0's Repair
+        QSignalSpy notice(&setup, &app::OpenDeckSetup::updateAvailable);
+        setup.checkForUpdate();
+        QCOMPARE(notice.count(), 1);
+        QCOMPARE(notice.at(0).at(0).toString(), opendeck::bundledVersion());
+        QCOMPARE(notice.at(0).at(1).toString(), QStringLiteral("1.2.0"));
+    }
+
+    void ignoredNoticeIsNotRepeated()
+    {
+        QTemporaryDir plugins;
+        QCOMPARE(opendeck::install({QStringLiteral("custom"), plugins.path()}, true).error, opendeck::Error::None);
+        setVersion(plugins.path(), QStringLiteral("1.2.0"));
+        app::AppController app(nullptr);
+        app.settings().openDeckPluginsFolder = plugins.path();
+        app.settings().openDeckNotifiedVersion = opendeck::bundledVersion(); // shown, not acted on
+        app::OpenDeckSetup setup(&app, nullptr);
+        QSignalSpy notice(&setup, &app::OpenDeckSetup::updateAvailable);
+        setup.checkForUpdate();
+        QCOMPARE(notice.count(), 0);
+        QCOMPARE(app.settings().openDeckNotifiedVersion, opendeck::bundledVersion());
+    }
+
+    void newerInstalledPluginClearsTheRecord()
+    {
+        QTemporaryDir plugins;
+        QCOMPARE(opendeck::install({QStringLiteral("custom"), plugins.path()}, true).error, opendeck::Error::None);
+        setVersion(plugins.path(), QStringLiteral("99.0.0"));
+        app::AppController app(nullptr);
+        app.settings().openDeckPluginsFolder = plugins.path();
+        app.settings().openDeckNotifiedVersion = opendeck::bundledVersion();
+        app::OpenDeckSetup setup(&app, nullptr);
+        QCOMPARE(setup.actionText(), QStringLiteral("Installed (newer)"));
+        QVERIFY(app.settings().openDeckNotifiedVersion.isEmpty());
+    }
 };
 
 QTEST_MAIN(TestOpenDeckSetup)

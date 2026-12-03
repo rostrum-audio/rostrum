@@ -37,6 +37,13 @@ void OpenDeckSetup::refresh()
     m_targets = opendeck::findTargets({}, {}, m_app->settings().openDeckPluginsFolder);
     m_target = opendeck::selectTarget(m_targets, m_app->settings().openDeckInstallation);
     m_state = opendeck::inspect(m_target);
+    // The bundled plugin, or a newer one, is installed: forget that this bundle's notice was shown.
+    // If an older Rostrum's Repair later puts its own plugin back, the notice comes again.
+    if ((m_state == opendeck::State::Matches || m_state == opendeck::State::InstalledNewer) &&
+        !m_app->settings().openDeckNotifiedVersion.isEmpty()) {
+        m_app->settings().openDeckNotifiedVersion.clear();
+        m_app->saveSettingsSoon();
+    }
     m_python = !QStandardPaths::findExecutable(QStringLiteral("python3")).isEmpty();
     Q_EMIT changed();
 }
