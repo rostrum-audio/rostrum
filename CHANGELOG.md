@@ -28,6 +28,8 @@ in the release notes. Each release's page has its notes and downloads:
   Installed (newer) and leaves the plugin alone.
 - The OpenDeck update notice comes back if, after you updated the plugin, an older Rostrum put its
   own plugin back.
+- A quit started by SIGTERM, SIGINT or SIGHUP (logging out, for example) that hangs now ends after
+  5 seconds, instead of leaving Rostrum running until it is killed.
 
 ## [0.4.0] - 2026-11-19
 
