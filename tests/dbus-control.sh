@@ -195,6 +195,11 @@ check "ListBusChat has no master" "" "$(chatrow stream)"
 gdbus monitor --session --dest $DEST --object-path $OBJ >"$XDG_STATE_HOME/signals.txt" 2>&1 &
 MON=$!
 sleep 0.3
+# The in-mix toggles above may still have a BusLevelsChanged on its way. A change of our own is
+# sent with or after it, so once ours has arrived, any later one comes from the chat press.
+call SetBusVolume music 0.75 >/dev/null
+for _ in $(seq 40); do grep -q "('music', 'Music', 0.75," "$XDG_STATE_HOME/signals.txt" && break; sleep 0.05; done
+mark=$(wc -l <"$XDG_STATE_HOME/signals.txt")
 call ToggleBusInMix game chat >/dev/null
 sleep 0.3
 kill $MON
@@ -202,7 +207,9 @@ check "first chat press sets it up" "('game', true, false, 0.69999999999999996)"
 check "BusChatChanged has the new row" "('game', true, false, 0.69999999999999996)" \
     "$(sent BusChatChanged | grep -oE "\('game'[^)]*\)")"
 check "the last BusChatChanged is ListBusChat" "$(call ListBusChat)" "$(sent BusChatChanged)"
-check "chat leaves BusLevelsChanged alone" "0" "$(grep -c '\.BusLevelsChanged ' "$XDG_STATE_HOME/signals.txt")"
+check "chat leaves BusLevelsChanged alone" "0" \
+    "$(tail -n +$((mark + 1)) "$XDG_STATE_HOME/signals.txt" | grep -c '\.BusLevelsChanged ')"
+call SetBusVolume music 1.0 >/dev/null
 call ToggleBusInMix game chat >/dev/null
 check "next press switches it off" "('game', true, true, 0.69999999999999996)" "$(chatrow game)"
 call ToggleBusInMix game chat >/dev/null
