@@ -88,6 +88,13 @@ bool serviceRunning(const QString &name)
     return iface && iface->isServiceRegistered(name).value();
 }
 
+// Once the session bus is gone, a new subscription to a named service makes Qt before 6.11.3
+// abort (QTBUG-149316), and the portal could not answer anyway.
+bool sessionBusGone()
+{
+    return !QDBusConnection::sessionBus().isConnected();
+}
+
 bool portalHasGlobalShortcuts()
 {
     QDBusMessage msg = QDBusMessage::createMethodCall(kPortalService, kPortalPath,
@@ -329,6 +336,10 @@ void Hotkeys::applyPortal()
 
 void Hotkeys::portalCreateSession()
 {
+    if (sessionBusGone()) {
+        qCWarning(lcHotkeys) << "session bus lost; global shortcuts not bound";
+        return;
+    }
     const QString token = QStringLiteral("rostrum%1").arg(++m_tokenCounter);
     m_portalRequest = portalRequestPath(token);
     QDBusConnection::sessionBus().connect(kPortalService, m_portalRequest, kRequestInterface,
@@ -344,6 +355,10 @@ void Hotkeys::portalCreateSession()
 
 void Hotkeys::portalBind()
 {
+    if (sessionBusGone()) {
+        qCWarning(lcHotkeys) << "session bus lost; global shortcuts not bound";
+        return;
+    }
     PortalShortcuts shortcuts;
     for (auto it = m_bindings.cbegin(); it != m_bindings.cend(); ++it) {
         QVariantMap opts{{QStringLiteral("description"), m_labels.value(it.key(), it.key())}};
