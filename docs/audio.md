@@ -1107,42 +1107,30 @@ with OBS closed, edits OBS's scene collection after backing it up.
 
 ### D-Bus and the command line
 
-The running instance owns `dev.getrostrum.Rostrum` (KDBusService, which also holds
-`/dev/getrostrum/Rostrum`) and exports `dev.getrostrum.Rostrum1` at
-`/dev/getrostrum/Rostrum/Control`. `data/dev.getrostrum.Rostrum1.xml` is the reference and is
-installed to `share/dbus-1/interfaces/`; `tests/dbus-control.sh` checks the live interface against
-it.
+What the interface and the `rostrum` command offer, and what stays stable, is in
+[api.md](api.md). This section is about how they are built.
 
-| Member | What it does |
-| --- | --- |
-| `TriggerAction(s id)` | Runs an action as a shortcut press. Hold actions are refused (`Error.HoldAction`) |
-| `PressAction(s id)`, `ReleaseAction(s id)` | Start and end a hold (or press any other action) |
-| `SwitchScene(s name)` | Switches at once, name matched without case |
-| `SetBusVolume(s bus, d position)` | A playback bus sets both levels. `bus.phones` or `bus.stream` sets one mix; a linked bus moves the other by the same amount. `bus.chat` sets the voice chat level alone (never linked). A mix suffix on the mic or a master is `InvalidValue`. Fader travel 0–1, mic gain 0–1.5. `ListBuses` still reports the Stream level |
-| `SetBusMuted(s bus, b)`, `ToggleBusMuted(s bus)` | Mute a bus, the mic or a master |
-| `StepBusVolume(s bus, s mix, d delta) → d` | Moves a level by `delta` (−1..1) and returns it. `stream` or `phones` moves only that level of a playback bus, even when linked; `both` moves both by the same amount; `chat` moves the voice chat level. The mic and masters take only `both`; without `PerMixLevels`, only `both` works |
-| `ToggleBusInMix(s bus, s mix)` | Takes a playback bus off `stream` or `phones`, or puts it back, through its destination and mute. Whether it plays in the other mix never changes. With `chat`, the first press turns Voice chat on, then each press mutes or unmutes it |
-| `SetMicMuted(b)`, `ToggleMicMute()` | The mic, as the header button |
-| `SetMicFilters(b)` | Mic filters on or off, saved (`toggle_mic_filters` toggles) |
-| `ListScenes() → as`, `ListBuses() → a(ssdb)`, `ListActions() → a(ss)` | Scene names; id, name, position, muted; id, label |
-| `ListBusChat() → a(sbbd)` | Playback buses that can send to voice chat: id, on, muted, level |
-| `ListBusLevels() → a(ssddbs)` | `ListBuses` with both levels and the destination: id, name, stream, phones, muted, destination (empty for the mic and masters) |
-| Properties `MicMuted`, `StreamMuted`, `Panic`, `CurrentScene`, `Connected`, `MicFilters`, `PerMixLevels`, `ChatMic` | Read-only, with `PropertiesChanged` |
-
-Bus arguments take a bus id or a bus name (any case), `mic`, and `stream` or `phones` for the
-masters; those two can never be bus ids. Errors are `dev.getrostrum.Rostrum1.Error.UnknownAction`,
-`NoSuchScene`, `NoSuchBus`, `InvalidValue` and `HoldAction`. Calls never open a dialog: with
-"Confirm scene switch" on, a D-Bus or command-line switch still happens at once, and with "Save
-scene changes automatically" off, unsaved moves in the scene being left are dropped, as the
-dialog's Switch button does. A script has no one to answer a dialog.
-
-`rostrum --scene`, `--action` (repeatable), `--mute-mic`, `--unmute-mic`, `--toggle-mic` and
-`--set-volume bus=level` (`bus.chat=level` sets voice chat) call these methods on the running instance and exit 0 (done), 1
-(refused, with the reason on stderr) or 2 (unreachable). `--list-scenes`, `--list-actions` and
-`--list-buses` print plain lines (tab-separated fields) and, with no instance running, read the
-saved scenes without writing anything. A control option with no instance running starts Rostrum
-and applies it once the scenes are loaded. Nothing listens on the network: D-Bus is local to the
-session.
+- The running instance owns `dev.getrostrum.Rostrum` through KDBusService in unique mode, which
+  also holds the object `/dev/getrostrum/Rostrum`. The control interface,
+  `dev.getrostrum.Rostrum1`, therefore lives one level below, at `/dev/getrostrum/Rostrum/Control`.
+- It is on the session bus only, and nothing listens on the network. Only programs running as
+  the user can connect, so remote control needs no password or token.
+- `rostrum` with a control or list option first asks the bus whether the service is registered.
+  If it is, the process calls the methods and exits. If not, lists are read from the scene files
+  without writing anything, and a control option starts Rostrum in that process and is applied
+  once the scenes are loaded. When two launches race, the options reach the running instance
+  through KDBusService activation and are applied there. Help, version and the lists need no
+  display (`cli::needsGui`).
+- Holds are kept per caller. A `QDBusServiceWatcher` drops a caller's holds when its connection
+  goes away, so a deck plugin or script that dies never leaves the mic live.
+- `PropertiesChanged` is sent after any controller change signal, for the properties whose value
+  differs from the last one sent.
+- Calls never open a dialog: a script has no one to answer it.
+- [api.md](api.md) is the reference for people. `data/dev.getrostrum.Rostrum1.xml` is the
+  machine-readable form, installed to `share/dbus-1/interfaces/`. `tests/dbus-control.sh` drives a
+  Rostrum on a private session bus, offscreen and without PipeWire, through the command line,
+  D-Bus and the OpenDeck plugin's client. It checks that the introspected methods and properties
+  match the XML, and that api.md has a row for each.
 
 ## Solo is never persisted
 

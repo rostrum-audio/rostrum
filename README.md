@@ -83,6 +83,30 @@ Rostrum is made by [Rostrum Audio](https://github.com/rostrum-audio). More at
 in your browser.
 
 
+## 🤔 Why Rostrum
+
+Rostrum is for streamers on Linux with PipeWire who think in sources (game, voice chat, mic, music,
+alerts) and in two mixes: what you hear and what the stream hears. It puts apps on their buses by
+itself, sets up OBS for the two mixes, and keeps audio playing if it quits.
+
+It is deliberately not:
+
+- **A patchbay.** To see and connect every port, use [qpwgraph](https://github.com/rncbc/qpwgraph)
+  or [Helvum](https://gitlab.freedesktop.org/pipewire/helvum).
+- **An effects rack for every app.** Studio Voice processes only the mic. For app audio, use
+  [EasyEffects](https://github.com/wwmm/easyeffects).
+- **A Voicemeeter-style matrix of strips and buses.** For that, look at
+  [Pulsemeeter](https://github.com/theRealCarneiro/pulsemeeter), [Weir](https://github.com/Mourty/Weir)
+  or [BananaSplit](https://github.com/LudaLunizz/BananaSplit), which also runs on Windows and macOS
+  and has an EQ on every channel and VBAN.
+
+It is also not a MIDI controller host, yet. MIDI control is planned. Until then, use hotkeys,
+OpenDeck or the command line.
+
+Other PipeWire tools for streamers include [Pipeweaver](https://github.com/pipeweaver/pipeweaver),
+which you set up from a web page, and [sink](https://github.com/NC1107/sink). These projects change
+fast; check what they offer today. This list was checked in December 2026.
+
 ## 🚀 Usage
 
 Five minutes to a split stream:
@@ -323,10 +347,10 @@ rostrum --list-scenes                # also --list-actions, --list-buses
 ```
 
 Exit status: 0 done, 1 refused (unknown scene, bus or action, bad level), 2 Rostrum could not be
-reached. The same controls are on the session bus as `dev.getrostrum.Rostrum1` at
-`/dev/getrostrum/Rostrum/Control`, described in
-[data/dev.getrostrum.Rostrum1.xml](data/dev.getrostrum.Rostrum1.xml). There is no network
-listener.
+reached. With `--no-start`, a command only controls a running Rostrum and exits with status 2
+when there is none, instead of starting it. The same controls are on the session bus as
+`dev.getrostrum.Rostrum1` at `/dev/getrostrum/Rostrum/Control`. There is no network listener.
+[docs/api.md](docs/api.md) lists every option, method, property and action id, with examples.
 
 ### OpenDeck
 
@@ -376,9 +400,10 @@ Flatpak OpenDeck starts the plugin outside its sandbox with `flatpak-spawn --hos
 Flathub build allows. The plugin then uses the desktop's session bus like a native install, so no
 `flatpak override` is needed. Python 3 must be installed on the host.
 
-Rostrum 0.4.0 and older bundle plugin 1.2.0. If a newer Rostrum installed plugin 1.3.0, those
-versions report it as incomplete, and Repair replaces it with 1.2.0, which has no Studio Voice or
-Push to talk. Newer versions show Installed (newer) and leave it alone.
+Rostrum 0.4.0 and older bundle plugin 1.2.0, which has only Toggle mic, Panic mute, Switch scene
+and Toggle bus mute. They report any later plugin, such as the 1.5.0 a newer Rostrum installs, as
+incomplete, and Repair replaces it with 1.2.0. Later versions of Rostrum show Installed (newer) and
+leave a newer plugin alone.
 
 Manual copy fallback: copy `tools/opendeck/dev.getrostrum.Rostrum.sdPlugin` into the plugins
 folder shown by OpenDeck settings: **Open config directory**, then `plugins`. Flatpak OpenDeck
@@ -572,10 +597,12 @@ for both, and for testing against a local server.
 ## 📖 Further reading
 
 - [How the audio side works, and why](docs/audio.md)
+- [Control API: the `rostrum` command and D-Bus](docs/api.md)
 - [Crash reports and updates: what is sent, and when](docs/privacy.md)
 - [Manual test plan](docs/manual-tests.md)
 - [Isolated audio safety integration tests](tests/integration/README.md)
 - [Releasing](docs/releasing.md)
+- [Changelog](CHANGELOG.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Accessibility](ACCESSIBILITY.md)
