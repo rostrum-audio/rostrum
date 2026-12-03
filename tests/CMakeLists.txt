@@ -98,6 +98,16 @@ if(TARGET rostrum AND DBUS_RUN_SESSION AND GDBUS)
     add_test(NAME dbus_control COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/dbus-control.sh $<TARGET_FILE:rostrum>)
     set_tests_properties(dbus_control PROPERTIES TIMEOUT 120)
 endif()
+find_program(DBUS_DAEMON dbus-daemon)
+if(TARGET rostrum AND DBUS_DAEMON AND GDBUS)
+    # A lost session bus: Rostrum must still quit on SIGTERM, and must not crash. The startup case
+    # skips itself (77) on Qt before 6.11.3, which aborts there (QTBUG-149316).
+    foreach(case running startup)
+        add_test(NAME session_bus_lost_${case} COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/session-bus-lost.sh
+            $<TARGET_FILE:rostrum> ${case} ${Qt6Core_VERSION})
+        set_tests_properties(session_bus_lost_${case} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+    endforeach()
+endif()
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
