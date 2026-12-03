@@ -370,7 +370,9 @@ key's property inspector for silent operation. Sound volume adjusts just the cue
 50% matches the original level, and the setting is saved per key.
 
 Keys follow Rostrum as it changes. Panic mute shows when panic is on, Switch scene shows when its
-scene is live, and Toggle bus mute has separate live and muted art. Studio Voice switches the mic
+scene is live, and Toggle bus mute has separate live and muted art. A level or mute changed in
+Rostrum's window or by another client shows on the volume and bus keys straight away; with a
+Rostrum from before the change signals, within a second. Studio Voice switches the mic
 filters on or off; Voice on means switched on, and the Studio Voice page says whether they are
 running. Push to talk keeps the mic live while the key is held and shows Talking. If panic or
 push to mute keeps the mic muted anyway, the key shows Blocked. The deck and the Push to talk
@@ -402,7 +404,7 @@ Flathub build allows. The plugin then uses the desktop's session bus like a nati
 `flatpak override` is needed. Python 3 must be installed on the host.
 
 Rostrum 0.4.0 and older bundle plugin 1.2.0, which has only Toggle mic, Panic mute, Switch scene
-and Toggle bus mute. They report any later plugin, such as the 1.5.0 a newer Rostrum installs, as
+and Toggle bus mute. They report any later plugin, such as the 1.6.0 a newer Rostrum installs, as
 incomplete, and Repair replaces it with 1.2.0. Later versions of Rostrum show Installed (newer) and
 leave a newer plugin alone.
 

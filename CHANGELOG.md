@@ -16,6 +16,9 @@ in the release notes. Each release's page has its notes and downloads:
 - D-Bus signals `BusLevelsChanged` and `BusChatChanged` send the rows of `ListBusLevels` and
   `ListBusChat` when one changes, at most once every 50 ms each, so motor faders and key lights
   can follow Rostrum without polling.
+- OpenDeck plugin 1.6.0 follows those signals, so volume and bus keys show a level or mute
+  changed elsewhere straight away instead of within a second. With an older Rostrum it reads the
+  lists every second, as before.
 
 ### Fixed
 
