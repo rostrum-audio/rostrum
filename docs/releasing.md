@@ -244,12 +244,17 @@ What was checked for 0.1.0, artifact by artifact, is in git history:
 
 The update check reads `ROSTRUM_UPDATE_URL`, which defaults to
 `https://getrostrum.dev/releases/latest.json`. The workflow does not publish to the website. Every
-non-pre-release attaches `latest.json` to its GitHub release, and GitHub always serves the newest
-one at:
+non-pre-release attaches `latest.json` to its GitHub release, and GitHub serves the one of the
+release marked latest at:
 
 ```
 https://github.com/rostrum-audio/rostrum/releases/latest/download/latest.json
 ```
+
+The Release workflow marks a release latest only if no published final release has a higher
+version (`tools/release/is-latest.py`, compared number by number, so 0.10.0 is above 0.9.0).
+Pre-releases are never latest. A 0.4.1 published after 0.5.0 is not latest, so the feed stays on
+0.5.0. The run's "Decide whether this release becomes latest" step prints the decision.
 
 The website must serve that file at `/releases/latest.json`. The simplest way is a permanent
 HTTPS redirect from `https://getrostrum.dev/releases/latest.json` to the GitHub URL above, set up
