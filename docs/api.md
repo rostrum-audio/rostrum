@@ -176,9 +176,11 @@ Besides `PropertiesChanged`, Rostrum sends the two bus lists when a row in them 
   the end of a fader drag is never lost. A steady stream of changes gives one signal every 50 ms.
   Each signal has its own limit.
 - **Only real changes.** A list equal to the last one sent is not sent again.
-- **Scene switches send the new levels once.** The rows take the new scene's levels as the switch
-  starts; a scene fade then ramps only what you hear. A motor fader moves to where the fade ends.
-  A switch does not send a signal for each step of the fade.
+- **Scene fades report the target levels.** A scene switch gives the rows the new scene's levels
+  as it starts, and the fade then ramps only what you hear. Until the fade ends, `ListBusLevels`,
+  `ListBusChat` and both signals report those targets, not the fading levels, and the switch sends
+  one signal of each kind at most, not one per step of the fade. A client driving motor faders
+  moves them straight to the targets.
 - **No sender.** A signal does not say who made the change. Changes a client makes come back to it
   like any other.
 
@@ -187,8 +189,10 @@ To keep hardware in step, such as motor faders or key lights:
 1. Subscribe to the signals first, then call `ListBusLevels` and `ListBusChat`. Apply the replies
    and the signals in the order they arrive: the later one is newer.
 2. While the user holds a fader, ignore its rows. When they let go, move it to the latest row.
-3. Never send a position back that came from a signal.
-4. When Rostrum restarts, its unique bus name changes (`NameOwnerChanged` for
+3. On a scene switch, move the faders to the levels in the rows at once. They are where the fade
+   ends, even while it is still running.
+4. Never send a position back that came from a signal.
+5. When Rostrum restarts, its unique bus name changes (`NameOwnerChanged` for
    `dev.getrostrum.Rostrum`). Read the lists again.
 
 ### Errors
