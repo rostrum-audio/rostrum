@@ -23,6 +23,7 @@ add_library(rostrum_core STATIC
     SceneHistory.cpp SceneHistory.h
     Settings.cpp Settings.h
     SettingsBackup.cpp SettingsBackup.h
+    SignalThrottle.h
     Volume.h
 )
 
