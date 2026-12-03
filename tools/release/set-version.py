@@ -5,8 +5,16 @@
 
 The CMake version becomes the version without its suffix. The metainfo gets a <release> entry for
 that version at the top of <releases>, described by the notes, unless it already has one; a final
-release (no suffix) moves an existing entry's date to the release date. Prints "changed" or
-"unchanged". Fails if the version would go backwards.
+release (no suffix) moves an existing entry's date to the release date.
+
+A final release also turns the "## [Unreleased]" section of CHANGELOG.md into "## [x.y.z] - date"
+under a new, empty Unreleased section, and adds the version's compare link. HTML comments in the
+Unreleased section stay there. If it has no entries, the notes become the version's entry. A
+CHANGELOG.md that already has the version only gets its date moved. Pre-releases leave
+CHANGELOG.md alone.
+
+Prints "changed" or "unchanged". Fails if the version would go backwards, or if CHANGELOG.md has no
+Unreleased section or compare link, or still has a TODO comment under Unreleased.
 """
 
 import argparse
@@ -19,10 +27,49 @@ import sys
 VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.]+)?$")
 CMAKE_RE = re.compile(r"^(project\(rostrum VERSION )(\d+\.\d+\.\d+)", re.MULTILINE)
 METAINFO = "data/dev.getrostrum.Rostrum.metainfo.xml"
+CHANGELOG = "CHANGELOG.md"
+UNRELEASED_RE = re.compile(r"^## \[Unreleased\][ \t]*\n", re.MULTILINE)
+NEXT_SECTION_RE = re.compile(r"^## \[", re.MULTILINE)
+UNRELEASED_LINK_RE = re.compile(r"^\[Unreleased\]: (\S+)/compare/(\S+)\.\.\.HEAD[ \t]*$", re.MULTILINE)
+COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 def parts(version):
     return tuple(int(x) for x in version.split("."))
+
+
+def update_changelog(text, version, date, notes):
+    """CHANGELOG.md text with the Unreleased section released as `version`. Exits if it cannot."""
+    existing = re.compile(r"^(## \[" + re.escape(version) + r"\] - )(\S+)", re.MULTILINE)
+    if existing.search(text):
+        return existing.sub(lambda e: e.group(1) + date, text, count=1)
+
+    heading = UNRELEASED_RE.search(text)
+    if not heading:
+        sys.exit(f"{CHANGELOG} has no '## [Unreleased]' section.")
+    following = NEXT_SECTION_RE.search(text, heading.end())
+    body_end = following.start() if following else len(text)
+    body = text[heading.end():body_end]
+    comments = COMMENT_RE.findall(body)
+    if any("TODO" in comment for comment in comments):
+        sys.exit(f"{CHANGELOG} still has a TODO under Unreleased. Resolve it before releasing.")
+    entries = COMMENT_RE.sub("", body).strip()
+    if not entries:
+        entries = notes
+
+    unreleased = "## [Unreleased]\n\n"
+    if comments:
+        unreleased += "\n\n".join(comments) + "\n\n"
+    released = f"## [{version}] - {date}\n\n{entries}\n\n"
+    text = text[:heading.start()] + unreleased + released + text[body_end:]
+
+    link = UNRELEASED_LINK_RE.search(text)
+    if not link:
+        sys.exit(f"{CHANGELOG} has no '[Unreleased]: <repository>/compare/<tag>...HEAD' link.")
+    repo, previous = link.group(1), link.group(2)
+    links = (f"[Unreleased]: {repo}/compare/v{version}...HEAD\n"
+             f"[{version}]: {repo}/compare/{previous}...v{version}")
+    return text[:link.start()] + links + text[link.end():]
 
 
 def main():
@@ -75,10 +122,17 @@ def main():
         )
         new_meta = meta[: opening.end()] + block + meta[opening.end():]
 
-    changed = new_cmake != cmake or new_meta != meta
+    changelog_path = root / CHANGELOG
+    if not changelog_path.exists():
+        sys.exit(f"There is no {CHANGELOG}.")
+    changelog = changelog_path.read_text()
+    new_changelog = update_changelog(changelog, base, args.date, notes) if final else changelog
+
+    changed = new_cmake != cmake or new_meta != meta or new_changelog != changelog
     if changed:
         cmake_path.write_text(new_cmake)
         meta_path.write_text(new_meta)
+        changelog_path.write_text(new_changelog)
     print("changed" if changed else "unchanged")
 
 

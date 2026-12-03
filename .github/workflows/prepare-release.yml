@@ -104,7 +104,7 @@ jobs:
                 echo "**Publishing needs a RELEASE_TOKEN secret** to commit this to main. See docs/releasing.md."
               fi
             else
-              echo "CMakeLists.txt and the metainfo already match $RELEASE_VERSION; no commit is needed."
+              echo "CMakeLists.txt, the metainfo and CHANGELOG.md already match $RELEASE_VERSION; no commit is needed."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           git diff
