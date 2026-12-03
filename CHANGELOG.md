@@ -11,6 +11,11 @@ in the release notes. Each release's page has its notes and downloads:
      volume keys, Java app names and Rostrum Chat Mic. Add their entries here before the next
      release. -->
 
+### Fixed
+
+- `rostrum --no-start` with no other option exits with status 0 when Rostrum is running, instead
+  of 2.
+
 ## [0.4.0] - 2026-11-19
 
 The AppImage needs glibc 2.43 or newer: Ubuntu 26.04 works; Debian 13 (2.41) and Fedora 43

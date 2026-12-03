@@ -82,6 +82,9 @@ game	0.80	unmuted	Game
 - With `--no-start`, the command exits with status 2 and starts nothing. Deck buttons should
   always pass it, so a key press never opens Rostrum by surprise.
 
+`rostrum --no-start` with no other option only checks whether Rostrum is running: status 0 if it
+is, 2 if not. (Up to 0.4.0 it exited with status 2 either way.)
+
 `--no-start` is in Rostrum 0.2.0 and newer.
 
 ### Options for Rostrum itself
@@ -320,6 +323,7 @@ Rostrum 0.1.0 had every method and property above except these:
 | `StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `PerMixLevels` | next release |
 | `ListBusChat`, `ChatMic`, `<bus>.chat` | next release |
 | `BusLevelsChanged`, `BusChatChanged` signals | planned for the next release |
+| `rostrum --no-start` alone exits 0 when Rostrum is running | next release |
 
 A client that needs a newer member can introspect the object first, or treat
 `org.freedesktop.DBus.Error.UnknownMethod` as "not on this version".
