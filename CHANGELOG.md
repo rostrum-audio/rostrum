@@ -30,6 +30,8 @@ in the release notes. Each release's page has its notes and downloads:
   own plugin back.
 - A quit started by SIGTERM, SIGINT or SIGHUP (logging out, for example) that hangs now ends after
   5 seconds, instead of leaving Rostrum running until it is killed.
+- Global shortcuts through the desktop portal are no longer bound again after the session bus has
+  gone, which could make Rostrum crash with Qt before 6.11.3.
 
 ## [0.4.0] - 2026-11-19
 
