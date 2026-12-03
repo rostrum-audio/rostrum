@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <cstring>
 #include <csignal>
+#include <pthread.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -17,6 +18,7 @@ namespace {
 Q_LOGGING_CATEGORY(lcQuit, "rostrum.quit")
 
 int g_pipe[2] = {-1, -1};
+volatile sig_atomic_t g_deadlineSet = 0;
 
 void onSignal(int sig)
 {
@@ -24,6 +26,13 @@ void onSignal(int sig)
     const int saved = errno;
     const unsigned char byte = static_cast<unsigned char>(sig);
     [[maybe_unused]] const ssize_t n = ::write(g_pipe[0], &byte, 1);
+    // A quit takes 0.2 to 1.2 s. If the event loop never reads the byte (the main thread is
+    // stuck) or the quit path hangs, SIGALRM's default action ends the process. The first signal
+    // sets the deadline; a later one of another kind does not move it.
+    if (!g_deadlineSet) {
+        g_deadlineSet = 1;
+        ::alarm(kQuitDeadlineSeconds);
+    }
     errno = saved;
 }
 
@@ -46,6 +55,15 @@ void installQuitSignals(QObject *parent)
         }
         QCoreApplication::quit();
     });
+    // The deadline needs SIGALRM's default action, which an ignoring or blocking parent passes on.
+    struct sigaction alarmDefault = {};
+    alarmDefault.sa_handler = SIG_DFL;
+    sigemptyset(&alarmDefault.sa_mask);
+    sigaction(SIGALRM, &alarmDefault, nullptr);
+    sigset_t alarmOnly;
+    sigemptyset(&alarmOnly);
+    sigaddset(&alarmOnly, SIGALRM);
+    pthread_sigmask(SIG_UNBLOCK, &alarmOnly, nullptr);
     for (int sig : {SIGTERM, SIGINT, SIGHUP}) {
         struct sigaction sa = {};
         sa.sa_handler = onSignal;
