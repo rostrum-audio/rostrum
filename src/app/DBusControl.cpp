@@ -81,14 +81,31 @@ const QDBusArgument &operator>>(const QDBusArgument &arg, ActionInfo &a)
 }
 
 namespace {
+// BusLevelsChanged and BusChatChanged go out at most once per window each (docs/api.md, Signals).
+constexpr int kListSignalWindowMs = 50;
+
 DBusControl::Error error(const char *name, const QString &message)
 {
     return {QString::fromLatin1(name), message};
 }
 } // namespace
 
-DBusControl::DBusControl(AppController *app, QObject *parent) : QObject(parent), m_app(app), m_bus(QString())
+DBusControl::DBusControl(AppController *app, QObject *parent)
+    : QObject(parent), m_app(app), m_bus(QString()),
+      m_levelsSignal({[this] { return busLevels(); },
+                      [this](const BusLevelsList &rows) { Q_EMIT BusLevelsChanged(rows); },
+                      [this] { m_levelsWindow.start(); }}),
+      m_chatSignal({[this] { return busChat(); },
+                    [this](const BusChatList &rows) { Q_EMIT BusChatChanged(rows); },
+                    [this] { m_chatWindow.start(); }})
 {
+    for (QTimer *window : {&m_levelsWindow, &m_chatWindow}) {
+        window->setSingleShot(true);
+        window->setInterval(kListSignalWindowMs);
+        window->setTimerType(Qt::PreciseTimer);
+    }
+    connect(&m_levelsWindow, &QTimer::timeout, this, [this] { m_levelsSignal.windowEnded(); });
+    connect(&m_chatWindow, &QTimer::timeout, this, [this] { m_chatSignal.windowEnded(); });
     qDBusRegisterMetaType<BusInfo>();
     qDBusRegisterMetaType<BusInfoList>();
     qDBusRegisterMetaType<BusLevels>();
@@ -111,7 +128,8 @@ bool DBusControl::registerOn(QDBusConnection bus)
 {
     m_bus = bus;
     if (!m_bus.registerObject(QString::fromLatin1(remote::kPath), this,
-                              QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllProperties)) {
+                              QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllProperties |
+                                  QDBusConnection::ExportScriptableSignals)) {
         qCWarning(lcDBus) << "Could not register" << remote::kPath << m_bus.lastError().message();
         return false;
     }
@@ -120,6 +138,8 @@ bool DBusControl::registerOn(QDBusConnection bus)
     m_watcher->setConnection(m_bus);
     m_watcher->setWatchMode(QDBusServiceWatcher::WatchForUnregistration);
     connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, &DBusControl::releaseHoldsOf);
+    m_levelsSignal.prime();
+    m_chatSignal.prime();
     publishChanges();
     return true;
 }
@@ -162,6 +182,13 @@ bool DBusControl::chatMic() const
 // The PropertiesChanged signal for the properties above, sent only when one changed.
 void DBusControl::publishChanges()
 {
+    // The rows of both lists change only with the scene or the holds, and those changes reach here
+    // through AppController::levelsChanged. Each throttle sends its list only when it differs from
+    // the one last sent.
+    if (m_bus.isConnected()) {
+        m_levelsSignal.changed();
+        m_chatSignal.changed();
+    }
     const QVariantMap now{{QStringLiteral("MicMuted"), micMuted()},
                           {QStringLiteral("StreamMuted"), streamMuted()},
                           {QStringLiteral("Panic"), panic()},
