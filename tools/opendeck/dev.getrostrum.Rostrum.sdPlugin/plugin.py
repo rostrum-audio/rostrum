@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import time
+from xml.etree import ElementTree
 
 _PLUGIN_DIR = Path(__file__).resolve().parent
 if str(_PLUGIN_DIR) not in sys.path:
@@ -28,6 +29,7 @@ BUS_SERVICE = 'org.freedesktop.DBus'
 BUS_PATH = '/org/freedesktop/DBus'
 BUS_IFACE = 'org.freedesktop.DBus'
 PROPS_IFACE = 'org.freedesktop.DBus.Properties'
+INTROSPECT_IFACE = 'org.freedesktop.DBus.Introspectable'
 _NAME_OWNER_MATCH = (
     "type='signal',sender='org.freedesktop.DBus',path='/org/freedesktop/DBus',"
     "interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='dev.getrostrum.Rostrum'"
@@ -36,6 +38,11 @@ _PROPS_MATCH = (
     "type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',"
     "path='/dev/getrostrum/Rostrum/Control',arg0='dev.getrostrum.Rostrum1'"
 )
+# Rostrum's change signals: each carries every row of its list method, in the same shape.
+ROW_SIGNALS = {'BusLevelsChanged': ('levels', 'a(ssddbs)'), 'BusChatChanged': ('chat', 'a(sbbd)')}
+_ROW_MATCHES = tuple(
+    "type='signal',interface='dev.getrostrum.Rostrum1',member='%s',path='/dev/getrostrum/Rostrum/Control'"
+    % member for member in ROW_SIGNALS)
 _LIST_METHODS = frozenset({'ListBuses', 'ListScenes'})
 # Connecting covers the socket and SASL; every later call has its own 2 s reply timeout.
 BUS_CONNECT_TIMEOUT = 2.0
@@ -76,13 +83,23 @@ class Controls:
         self.levels = None
         # ListBusChat likewise: False on a Rostrum from before voice chat, which has no chat side.
         self.chat = None
+        # BusLevelsChanged and BusChatChanged on this owner: None until its introspection shows
+        # Rostrum1, then True, or False on a Rostrum from before them, which is listed every poll.
+        self.signals = None
+        # The latest rows of each list, 'levels' and 'chat', from a list call or a signal.
+        self.rows = {}
         self.on_properties = None
         self.on_owner = None
+        self.on_rows = None
         self._closed = False
         self._tasks = set()
         self._retry_at = float('-inf')
         # One dict per GetAll in flight: changes signalled while it waits, which are newer.
         self._newer_than_get_all = []
+        # One dict per list call in flight: rows signalled while it waits, which win likewise.
+        self._newer_than_list = []
+        # A new owner's forced poll can overlap the regular one; introspect once between them.
+        self._probe_lock = asyncio.Lock()
 
     def command(self, args):
         try:
@@ -121,6 +138,7 @@ class Controls:
         self.bus = None
         self.owner = None
         self.props = {}
+        self._forget_rows()
         if bus is not None:
             bus.on_signal = None
             await _await_close(bus)
@@ -167,16 +185,39 @@ class Controls:
             raise Unavailable()
         return result.stdout
 
-    async def snapshot(self):
+    async def snapshot(self, fresh=False):
+        """The buses and scenes. With Rostrum's change signals, the rows come from them: only the
+        first snapshot of an instance, or a `fresh` one, lists them. Scenes are listed every time."""
         await self.ensure_bus()
         # The bus is up and Rostrum is not on it. Do not query through the CLI either:
         # an absent owner is Unavailable, not a prompt to start an instance.
         if not self.cli_only and not self.owner:
             raise Unavailable()
+        if not self.cli_only and self.signals is None:
+            await self._probe_signals()
         buses = None
+        if self.signals and not fresh and not self.cli_only:
+            buses = self.bus_map()
+        if buses is None:
+            buses = await self._list_buses()
+        scenes = await self.call('ListScenes', '', cli=['--list-scenes'])
+        if not self.cli_only and self.owner and not self.props:
+            # GetAll on NameOwnerChanged can beat the Control object's registration, and
+            # Rostrum's first publish sends no PropertiesChanged. Load them once lists work.
+            await self._load_props()
+        return buses, _scene_list(scenes)
+
+    def bus_map(self):
+        """The buses from the latest rows of both lists, or None until both are known."""
+        if 'levels' not in self.rows or 'chat' not in self.rows:
+            return None
+        return _bus_map(self.rows['levels'], self.rows['chat'])
+
+    async def _list_buses(self):
+        levels = chat = None
         if not self.cli_only and self.levels is not False:
             try:
-                buses = await self.call('ListBusLevels')
+                levels = await self._list_rows('ListBusLevels', 'levels')
                 self.levels = True
             except Unsupported:
                 self.levels = False
@@ -184,31 +225,57 @@ class Controls:
                 # A lost connection drops to CLI mode, where ListBuses still answers.
                 if not self.cli_only:
                     raise
-        chat = None
         if self.levels is False:
             self.chat = False
-        elif buses is not None and not self.cli_only and self.chat is not False:
+        elif levels is not None and not self.cli_only and self.chat is not False:
             try:
-                chat = await self.call('ListBusChat')
+                chat = await self._list_rows('ListBusChat', 'chat')
                 self.chat = True
             except Unsupported:
                 self.chat = False
             except Unavailable:
                 if not self.cli_only:
                     raise
-        if buses is None:
-            buses = await self.call('ListBuses', '', cli=['--list-buses'])
-        scenes = await self.call('ListScenes', '', cli=['--list-scenes'])
-        if not self.cli_only and self.owner and not self.props:
-            # GetAll on NameOwnerChanged can beat the Control object's registration, and
-            # Rostrum's first publish sends no PropertiesChanged. Load them once lists work.
-            await self._load_props()
-        bus_map = _bus_map(buses)
-        for row in (chat[0] if isinstance(chat, tuple) else chat) or ():
-            # ListBusChat: (id, set up, switched off, level), for the buses that may send to chat.
-            if row[0] in bus_map:
-                bus_map[row[0]]['chat'] = {'on': bool(row[1]), 'muted': bool(row[2]), 'level': float(row[3])}
-        return bus_map, _scene_list(scenes)
+        if levels is None:
+            return _bus_map(await self.call('ListBuses', '', cli=['--list-buses']))
+        return _bus_map(levels, chat)
+
+    async def _list_rows(self, method, kind):
+        """One list's rows. A signal of the same rows that comes while the call waits wins: it may
+        be newer than the reply, and if it is older, Rostrum sends the newer rows within 50 ms."""
+        owner = self.owner
+        newer = {}
+        self._newer_than_list.append(newer)
+        try:
+            reply = await self.call(method)
+        finally:
+            self._newer_than_list.remove(newer)
+        rows = newer[kind] if kind in newer else list(reply[0] if isinstance(reply, tuple) else reply)
+        if owner and self.owner == owner:
+            self.rows[kind] = rows
+        return rows
+
+    async def _probe_signals(self):
+        """Read once per instance whether Rostrum1 has the change signals."""
+        async with self._probe_lock:
+            if self.bus is None or not self.owner or self.signals is not None:
+                return
+            owner = self.owner
+            try:
+                body = await self.bus.call(owner, OBJECT, INTROSPECT_IFACE, 'Introspect')
+            except (TimeoutError, OSError, DBusError, ValueError):
+                return  # the next poll asks again
+            if self.owner != owner:
+                return
+            found = _rostrum_signals(body[0] if body else '')
+            # No Rostrum1 yet: Rostrum takes its name before it registers the Control object.
+            if found is not None:
+                self.signals = all(member in found for member in ROW_SIGNALS)
+
+    def _forget_rows(self):
+        # Rows and signals belong to one instance on one connection.
+        self.signals = None
+        self.rows = {}
 
     async def toggle(self, bus):
         action = {'stream': 'mute_stream', 'phones': 'mute_headphones'}.get(bus, 'mute_bus_' + bus)
@@ -249,6 +316,8 @@ class Controls:
                 self._signal_owner(message)
             elif message.member == 'PropertiesChanged':
                 self._signal_properties(message)
+            elif message.member in ROW_SIGNALS:
+                self._signal_rows(message)
         except Exception:
             return
 
@@ -279,10 +348,28 @@ class Controls:
         if changed:
             self._notify_properties()
 
+    def _signal_rows(self, message):
+        if message.path != OBJECT or message.interface != IFACE:
+            return
+        if not message.sender or not self.owner or message.sender != self.owner:
+            return
+        kind, signature = ROW_SIGNALS[message.member]
+        if message.signature != signature:
+            return
+        rows, = decode_body(signature, message.body)
+        rows = list(rows)
+        self.rows[kind] = rows
+        for newer in self._newer_than_list:
+            newer[kind] = rows
+        _notify(self.on_rows, self.rows)
+
     async def _subscribe(self):
         await self._daemon('Hello', '')
         await self._daemon('AddMatch', 's', _NAME_OWNER_MATCH)
         await self._daemon('AddMatch', 's', _PROPS_MATCH)
+        # Before any list call, so no change can fall between a list's reply and the first signal.
+        for rule in _ROW_MATCHES:
+            await self._daemon('AddMatch', 's', rule)
 
     async def _refresh_owner(self):
         try:
@@ -307,6 +394,7 @@ class Controls:
             self.props = {}
             self.levels = None  # a new instance may be newer or older
             self.chat = None
+            self._forget_rows()
             if self._closed:
                 return
             if self.owner is None:
@@ -360,6 +448,7 @@ class Controls:
         self.bus = None
         self.owner = None
         self.props = {}
+        self._forget_rows()
         if bus is None:
             return
         bus.on_signal = None
@@ -395,7 +484,7 @@ async def _await_close(bus):
         pass
 
 
-def _bus_map(payload):
+def _bus_map(payload, chat=None):
     if isinstance(payload, str):
         rows = []
         for line in payload.splitlines():
@@ -413,7 +502,23 @@ def _bus_map(payload):
                              'phones': float(row[3]), 'destination': row[5]}
         else:
             buses[row[0]] = {'id': row[0], 'name': row[1], 'muted': bool(row[3])}
+    for row in chat or ():
+        # ListBusChat: (id, set up, switched off, level), for the buses that may send to chat.
+        if row[0] in buses:
+            buses[row[0]]['chat'] = {'on': bool(row[1]), 'muted': bool(row[2]), 'level': float(row[3])}
     return buses
+
+
+def _rostrum_signals(xml):
+    """The signal names of Rostrum1 in an Introspect reply, or None when it has no Rostrum1."""
+    try:
+        root = ElementTree.fromstring(xml)
+    except (ElementTree.ParseError, TypeError, ValueError):
+        return None
+    for interface in root.iter('interface'):
+        if interface.get('name') == IFACE:
+            return {signal.get('name') for signal in interface.iter('signal')}
+    return None
 
 
 def _side(settings):
@@ -511,11 +616,23 @@ class Plugin:
         # Signals redraw every key. main assigns the same callbacks so the wiring stays visible.
         controls.on_properties = self._on_properties
         controls.on_owner = self._on_owner
+        controls.on_rows = self._on_rows
 
     def _on_properties(self, _props):
         # GetAll during the first poll must not paint before lists and availability settle.
         if not self._polled:
             return
+        self._render_all()
+
+    def _on_rows(self, _rows):
+        # A change signal: show the new rows now instead of at the next poll. Before the first
+        # poll, wait for it, as for properties.
+        if not self._polled:
+            return
+        buses = self.controls.bus_map()
+        if buses is None:
+            return
+        self.buses = buses
         self._render_all()
 
     def _on_owner(self, owner):
@@ -567,7 +684,7 @@ class Plugin:
         return bool(getattr(controls, 'owner', None))
 
     def _props_fresh(self):
-        # A live owner with properties is enough to act. Lists stay on the 1 s poll.
+        # A live owner with properties is enough to act. Lists stay on the poll and the signals.
         return bool(getattr(self.controls, 'owner', None)) and bool(self._props())
 
     async def _ready(self):
@@ -583,13 +700,18 @@ class Plugin:
         return bool(getattr(controls, 'owner', None))
 
     async def poll(self, force=False):
+        """Every second: list the scenes, and the buses unless Rostrum's signals keep them current.
+
+        A forced poll (after a key is released, or for a new Rostrum) lists the buses too, so the
+        mic cue never plays a state from before the press.
+        """
         self.feedback.reap()
         now = time.monotonic()
         if not self.keys or (not force and now - self.last_poll < 1):
             return
         self.last_poll = now
         try:
-            self.buses, self.scenes = await self._invoke(self.controls.snapshot)
+            self.buses, self.scenes = await self._invoke(self.controls.snapshot, force)
             # A list that is still in flight after the owner leaves must not mark the deck live.
             self.available = self._snapshot_available()
         except (Unavailable, ValueError, SyntaxError, IndexError, TypeError):
@@ -656,7 +778,7 @@ class Plugin:
                 return side_mute[:2]
         bus_id = settings.get('bus', '')
         bus = self.buses.get(bus_id)
-        # Signals drive the stream master. Other buses have no mute property.
+        # StreamMuted drives the stream master. Other buses have no mute property.
         if bus_id == 'stream' and 'StreamMuted' in props:
             state = int(bool(props['StreamMuted']))
             name = bus['name'] if bus else 'Stream'
@@ -1143,6 +1265,7 @@ async def main(args):
     plugin = Plugin(controls, socket.send)
     controls.on_properties = plugin._on_properties
     controls.on_owner = plugin._on_owner
+    controls.on_rows = plugin._on_rows
     receiving = asyncio.create_task(socket.receive())
     try:
         while True:

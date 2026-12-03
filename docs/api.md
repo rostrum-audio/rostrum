@@ -316,9 +316,11 @@ A call that Rostrum refuses fails with the error name and a message, for example
 
 The plugin in `tools/opendeck/` is a client of this interface ([README](../README.md#opendeck)).
 
-- It keeps its own session bus connection, follows `PropertiesChanged` and reads the bus and
-  scene lists to draw the keys. Push to talk uses `PressAction` and `ReleaseAction` on that
-  connection, so a hold ends if the plugin stops.
+- It keeps its own session bus connection, follows `PropertiesChanged`, `BusLevelsChanged` and
+  `BusChatChanged`, and reads `ListScenes` every second to draw the keys. It introspects the
+  object once per Rostrum instance; when the change signals are missing, it reads the bus lists
+  every second as well. Push to talk uses `PressAction` and `ReleaseAction` on that connection, so
+  a hold ends if the plugin stops.
 - When it cannot connect, it runs `rostrum --no-start …` instead and tries D-Bus again every 5
   seconds. The command line reports no live state, so in that mode Push to talk, the volume keys
   and keys set to one side show Unavailable, and Panic mute, Switch scene and Studio Voice show

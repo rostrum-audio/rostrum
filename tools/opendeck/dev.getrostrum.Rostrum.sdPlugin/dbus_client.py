@@ -11,7 +11,8 @@ import struct
 
 MAX_MESSAGE = 1024 * 1024
 
-# Call args s/ss/ssd; replies d, a(ssdb), a(ssddbs), a(sbbd), as, a{sv}; signals sa{sv}as and sss.
+# Call args s/ss/ssd; replies d, a(ssdb), a(ssddbs), a(sbbd), as, a{sv}; signals sa{sv}as, sss,
+# a(ssddbs) and a(sbbd).
 # decode_body enforces this; a message outside it is skipped by the reader, not fatal.
 # 's' is also the usual error and method-return body.
 _ALLOWED = frozenset({
