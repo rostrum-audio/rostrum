@@ -53,8 +53,7 @@ The tag itself is always pushed with the workflow's own token, so the
 
 5. Watch the **Release** workflow. It refuses a tag that does not match the CMake version or has
    no metainfo entry, and publishes nothing if a test or the AppImage check fails.
-6. After it is published, run manual test 14 (Updates) against the real feed with an older
-   AppImage.
+6. After it is published, work through [Check the release](#check-the-release).
 
 **Test build.** Run the workflow by hand (Actions → Release → Run workflow) with the tag field
 empty. It builds and checks the AppImage from the chosen branch and keeps it as a workflow
@@ -193,55 +192,32 @@ The previous AppImage also passed this private scene-switch sequence, so this pa
 functional coverage, not a deterministic negative control for the registry ID-reuse defect. The
 engine regression directly changes destinations and reproduced that defect before the fix.
 
-### Manual OBS confirmation for the routing-fixed artifact (2026-10-04)
+### Check the release
 
-The user reported testing
-`build-appimage-validation/out/routing-fixed/Rostrum-0.1.0-x86_64.AppImage`
-(SHA-256 `d8adbb6741528434b64d4d62c081e302d79f0d0a4bba931c30b3ee48816ae9a3`,
-routing fix commit `9960e15c676a89eee2db1e8a3d1fd20b8aaa45cb`). With YouTube playing,
-Desktop Both → Headphones Only → Both produced audible → silent → audible audio in
-the OBS recording, while headphone playback continued. This confirms that specific
-manual isolation test for this artifact, not the other manual release checks. The older
-AppImage directly under `build-appimage-validation/out/` is outdated and lacks the fix.
+The automated checks run fake devices in private sessions. They do not cover a real desktop,
+OBS or audio hardware, so each release also gets these checks by hand.
 
-### Manual confirmation for the final microphone-fixed artifact (2026-10-04)
+1. Before tagging, smoke-test a test build's AppImage on a desktop:
+   - Check it against its `SHA256SUMS`. Quit the installed Rostrum through tray **Quit**, start
+     the AppImage, and confirm that it is the Rostrum running. Existing settings and scenes are
+     there.
+   - Make a short OBS recording. The mic is continuous, and Rostrum's mic mute removes it. A bus
+     switched Both → Headphones Only → Both is audible, then absent, then audible on the
+     recording, while the headphones keep playing it.
+   - On the OBS page, readiness shows the captures as Verified, a Headphones Only bus as
+     intentionally excluded, and Not verified once OBS is closed.
+   - Tray **Quit** and starting it again keep the settings. Quit before returning to the
+     installed build.
+2. The tag builds the AppImage again, so the published file has new bytes. Passes on the test
+   build are not passes on the release: repeat step 1 on the published AppImage.
+3. Download the published AppImage, `SHA256SUMS` and `latest.json`, and check that
+   `https://getrostrum.dev/releases/latest.json` redirects to the same feed.
+4. Run manual test 14 (Updates) against the real feed with the previous release's AppImage.
+5. Without a Sentry upload, download the unstripped executable before its Actions artifact
+   expires ([below](#bundled-licenses-and-retained-symbols)).
 
-The user confirmed these specific checks for
-`build-appimage-validation/out/mic-filter-ef7ea69/Rostrum-0.1.0-x86_64.AppImage`
-(source `ef7ea69036c89340e7387761a1b1ebc598a3e3d2`, SHA-256
-`68118e2c58b6c6a88f02c31635cff0523a7beae6a4f8efb1606531759b70ada1`):
-
-- Continuous microphone audio.
-- Both → Headphones Only → Both recording isolation.
-- Rostrum mic mute in the recording.
-- OBS-page keyboard navigation.
-- Window resizing without clipped or unreachable controls.
-- Tray Quit and relaunch with settings preserved.
-- Microphone/headphone unplug and reconnect recovery.
-- The remaining listed desktop checks in the user's current setup: Mixer/Mic Filters/
-  dialog interactions and theme icons, remaining essential tray actions, global
-  shortcuts, autostart/start-hidden and native rendering/dialog behavior.
-
-These are specific user-reported passes for this artifact. They do not establish
-all microphone-filter quality, hardware, desktop or accessibility checks, and the
-manual session's complete environment was not reported. See
-[the draft release notes](release-notes-0.1.0-draft.md) and
-[candidate release plan](release-plan-0.1.0.md) for the updated checklist. These
-passes do not establish screen-reader, interactive first-run setup, real update
-restart, explicit fallback or compatibility on other environments.
-
-Before publishing, complete the remaining artifact-specific gates in the candidate release plan.
-Reuse the confirmed passes above rather than treating the full historical manual checklist as
-new work. Interactive first-run setup through Create Mix and runnable local-fixture AppImage
-replacement/Restart Now passed in isolation; the user confirmed the remaining listed desktop
-checks for their current setup. Real public-version updates and broader compatibility remain
-unverified. Source metainfo for 0.1.0 is now stable with intended release date
-2026-10-04; this is release preparation, not publication. If the intended date changes,
-review the metadata update and rebuild before publishing. Confirm the public feed
-redirect, release notes/licenses and the
-exact-build Sentry-symbol decision. The release workflow now
-requires the separate runtime-only AppImage check before its publishing job; local validation
-does not constitute a run of the hosted workflow.
+What was checked for 0.1.0, artifact by artifact, is in git history:
+`git log -- docs/release-plan-0.1.0.md`.
 
 ## Where the updater finds the feed
 
@@ -264,10 +240,8 @@ cannot go stale.
 We keep the default on getrostrum.dev rather than pointing builds straight at GitHub: the URL is
 compiled into every build, so owning it lets the feed move later without stranding old copies, and
 Settings names the host the check talks to. The trade-off is one more request (the site, then
-GitHub) and a dependency on the site staying up. During local validation, the website redirected
-to that GitHub download URL, whose target returned 404 because the release feed is not yet
-available. Recheck the public feed after the first release; until a usable feed exists, installed
-copies report failed checks in Settings → Updates.
+GitHub) and a dependency on the site staying up. If the redirect or the GitHub feed fails,
+installed copies report failed checks in Settings → Updates.
 
 The updater can also read a GitHub "latest release" API response directly
 (`https://api.github.com/repos/rostrum-audio/rostrum/releases/latest`), using GitHub's own SHA-256

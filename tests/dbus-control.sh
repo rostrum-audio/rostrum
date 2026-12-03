@@ -320,11 +320,21 @@ fi
 check "error name" "GDBus.Error:dev.getrostrum.Rostrum1.Error.NoSuchScene" \
     "$(gdbus call --session --dest $DEST --object-path $OBJ --method $IFACE.SwitchScene Nowhere 2>&1 | grep -o 'GDBus.Error:[A-Za-z0-9.]*')"
 
-methods=$(gdbus introspect --session --dest $DEST --object-path $OBJ | sed -n "/interface $IFACE/,/};/p" |
-    grep -oE '^ +[A-Z][A-Za-z]+\(' | tr -d ' (' | sort | tr '\n' ' ')
-documented=$(grep -oE '<method name="[A-Za-z]+"' "$(dirname "$0")/../data/$IFACE.xml" |
-    sed 's/.*name="//; s/"//' | sort | tr '\n' ' ')
+XML="$(dirname "$0")/../data/$IFACE.xml"
+API_DOC="$(dirname "$0")/../docs/api.md"
+introspected=$(gdbus introspect --session --dest $DEST --object-path $OBJ | sed -n "/interface $IFACE/,/};/p")
+methods=$(printf '%s\n' "$introspected" | grep -oE '^ +[A-Z][A-Za-z]+\(' | tr -d ' (' | sort | tr '\n' ' ')
+documented=$(grep -oE '<method name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//' | sort | tr '\n' ' ')
 check "introspection matches the XML" "$documented" "$methods"
+properties=$(printf '%s\n' "$introspected" | grep -oE '^ +readonly [^ ]+ [A-Za-z]+' | awk '{print $3}' | sort | tr '\n' ' ')
+documented=$(grep -oE '<property name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//' | sort | tr '\n' ' ')
+check "introspected properties match the XML" "$documented" "$properties"
+# docs/api.md is the reference for people: every member of the XML has its own row there.
+missing=""
+for member in $(grep -oE '<(method|property) name="[A-Za-z]+"' "$XML" | sed 's/.*name="//; s/"//'); do
+    grep -qE "^\| \`$member\` \|" "$API_DOC" || missing="$missing $member"
+done
+check "every member has a row in docs/api.md" "" "$missing"
 
 kill $PID
 wait $PID 2>/dev/null
