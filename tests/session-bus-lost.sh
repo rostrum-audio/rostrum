@@ -35,6 +35,10 @@ trap cleanup EXIT
 export XDG_CONFIG_HOME="$T/config" XDG_STATE_HOME="$T/state" XDG_DATA_HOME="$T/data"
 export PIPEWIRE_REMOTE=rostrum-test-none QT_QPA_PLATFORM=offscreen ROSTRUM_NO_GLOBAL_SHORTCUTS=1
 export QT_LOGGING_RULES="rostrum.quit=true"
+# Qt built with journald support (Arch, Fedora) sends messages there when stderr is not a
+# terminal; keep them on stderr so a failure shows them. The checks read Rostrum's own log.
+export QT_FORCE_STDERR_LOGGING=1
+LOG="$XDG_STATE_HOME/rostrum/rostrum.log"
 mkdir -p "$XDG_CONFIG_HOME/rostrum"
 printf 'format = 1\n[general]\nwizard_done = true\nsetup_version = 2\n[updates]\ncheck = false\n' \
     >"$XDG_CONFIG_HOME/rostrum/settings.toml"
@@ -85,7 +89,7 @@ for _ in $(seq 200); do
 done
 if [ $ready != yes ]; then
     echo "FAIL Rostrum never took its name"
-    cat "$T/rostrum.log"
+    cat "$T/rostrum.log" "$LOG" 2>/dev/null
     exit 1
 fi
 
@@ -100,7 +104,7 @@ if ! kill -0 "$APP_PID" 2>/dev/null; then
     wait "$APP_PID"
     echo "FAIL Rostrum ended by itself with status $? once the bus was gone"
     APP_PID=
-    cat "$T/rostrum.log"
+    cat "$T/rostrum.log" "$LOG" 2>/dev/null
     exit 1
 fi
 
@@ -124,11 +128,11 @@ else
     echo "FAIL still running 5 s after SIGTERM"
     failures=$((failures + 1))
 fi
-if grep -q "quitting on Terminated" "$T/rostrum.log"; then
+if grep -q "rostrum.quit: quitting on Terminated" "$LOG" 2>/dev/null; then
     echo "ok   quit through the normal path"
 else
-    echo "FAIL no \"quitting on Terminated\" in the log"
+    echo "FAIL no \"quitting on Terminated\" in $LOG"
     failures=$((failures + 1))
 fi
-[ $failures -eq 0 ] || cat "$T/rostrum.log"
+[ $failures -eq 0 ] || cat "$T/rostrum.log" "$LOG" 2>/dev/null
 exit $failures
