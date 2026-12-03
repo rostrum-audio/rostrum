@@ -1103,7 +1103,6 @@ class PluginTest(unittest.IsolatedAsyncioTestCase):
             await self.up(app, context)
         self.assertEqual([args[2] for args in self.steps(bus)], [-0.05, -0.01, -0.25, -0.05, -0.12, -0.03])
 
-    @unittest.skipUnless(plugin.shutil.which('node'), 'optional inspector check requires Node.js')
     # Rostrum's change signals.
 
     def signals_plugin(self, **kwargs):
@@ -1215,6 +1214,7 @@ class PluginTest(unittest.IsolatedAsyncioTestCase):
         bus.emit_rows('BusLevelsChanged', [('game', 'Game', 0.9, 0.9, False, 'both')], sender=':1.42')
         self.assertEqual(self.shown(app)[1], 'Game\n10%')
 
+    @unittest.skipUnless(plugin.shutil.which('node'), 'optional inspector check requires Node.js')
     def test_inspector_settings_round_trip(self):
         result = subprocess.run(['node', str(ROOT.parent / 'test_inspector.js')], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
