@@ -92,6 +92,8 @@ check "PropertiesChanged sent" "1" \
 check "MicMuted property" "(<true>,)" "$(prop MicMuted)"
 check "toggle mic with no-start" "0" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start --toggle-mic)"
 check "MicMuted after toggle" "(<false>,)" "$(prop MicMuted)"
+# On its own, --no-start asks whether Rostrum is running.
+check "no-start alone while running" "0" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start)"
 check "unknown scene" "1" "$(status "$B" --scene Nowhere)"
 check "known scene" "0" "$(status "$B" --scene live)"
 check "set volume by name" "0" "$(status "$B" --set-volume Game=50%)"

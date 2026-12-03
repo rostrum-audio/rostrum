@@ -80,8 +80,10 @@ int main(int argc, char *argv[])
         }
     }
 
+    // With nothing to send, --no-start only asks whether Rostrum is running.
     if (parser.isSet(QStringLiteral("no-start"))) {
-        return rostrum::app::cli::kExitUnreachable;
+        return rostrum::app::cli::instanceRunning() ? rostrum::app::cli::kExitOk
+                                                    : rostrum::app::cli::kExitUnreachable;
     }
 
     rostrum::logging::install(rostrum::paths::logFile());
