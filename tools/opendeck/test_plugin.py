@@ -1214,7 +1214,9 @@ class PluginTest(unittest.IsolatedAsyncioTestCase):
         bus.emit_rows('BusLevelsChanged', [('game', 'Game', 0.9, 0.9, False, 'both')], sender=':1.42')
         self.assertEqual(self.shown(app)[1], 'Game\n10%')
 
-    @unittest.skipUnless(plugin.shutil.which('node'), 'optional inspector check requires Node.js')
+    # CI sets ROSTRUM_REQUIRE_NODE in the job that installs Node.js, so it cannot be skipped there.
+    @unittest.skipUnless(plugin.shutil.which('node') or os.environ.get('ROSTRUM_REQUIRE_NODE'),
+                         'optional inspector check requires Node.js')
     def test_inspector_settings_round_trip(self):
         result = subprocess.run(['node', str(ROOT.parent / 'test_inspector.js')], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

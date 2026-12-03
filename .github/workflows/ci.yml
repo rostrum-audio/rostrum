@@ -27,12 +27,15 @@ jobs:
             ca-certificates build-essential cmake ninja-build pkg-config \
             qt6-base-dev qt6-declarative-dev qt6-websockets-dev libkf6i18n-dev \
             libpipewire-0.3-dev libtomlplusplus-dev \
-            pipewire-bin pipewire-pulse pulseaudio-utils wireplumber dbus python3
+            pipewire-bin pipewire-pulse pulseaudio-utils wireplumber dbus python3 nodejs
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DROSTRUM_BUILD_APP=OFF -DROSTRUM_AUDIO_INTEGRATION_TESTS=ON
       - name: Build
         run: cmake --build build
       - name: Test
+        # The OpenDeck inspector check needs Node.js; this job has it, so the check must not skip.
+        env:
+          ROSTRUM_REQUIRE_NODE: "1"
         run: ctest --test-dir build --output-on-failure
 
   # The oldest PipeWire Rostrum supports. A failure here fails the run: PipeWire 1.4 is the
