@@ -1124,13 +1124,18 @@ What the interface and the `rostrum` command offer, and what stays stable, is in
 - Holds are kept per caller. A `QDBusServiceWatcher` drops a caller's holds when its connection
   goes away, so a deck plugin or script that dies never leaves the mic live.
 - `PropertiesChanged` is sent after any controller change signal, for the properties whose value
-  differs from the last one sent.
+  differs from the last one sent. `BusLevelsChanged` and `BusChatChanged` start from the same
+  call, each through a `SignalThrottle` (`src/core/SignalThrottle.h`). Its 50 ms single-shot
+  timer starts only after a send, so it never runs while nothing changes.
+- The rows come from the scene model, which a scene switch sets to the new levels at once. The
+  fade timer ramps only the PipeWire volumes, so a switch sends one `BusLevelsChanged`.
 - Calls never open a dialog: a script has no one to answer it.
 - [api.md](api.md) is the reference for people. `data/dev.getrostrum.Rostrum1.xml` is the
   machine-readable form, installed to `share/dbus-1/interfaces/`. `tests/dbus-control.sh` drives a
   Rostrum on a private session bus, offscreen and without PipeWire, through the command line,
-  D-Bus and the OpenDeck plugin's client. It checks that the introspected methods and properties
-  match the XML, and that api.md has a row for each.
+  D-Bus and the OpenDeck plugin's client. It checks that the introspected methods, properties and
+  signals match the XML, that api.md has a row for each, and that the list signals carry the
+  rows a call just changed.
 
 ## Solo is never persisted
 
