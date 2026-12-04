@@ -2534,6 +2534,88 @@ private Q_SLOTS:
         QVERIFY(!engine.recheckDue());
     }
 
+    // #55: MicDeviceMuted follows the mute of the mic Rostrum captures: the chosen one, the
+    // default when it follows the default, or the one standing in. A missing mic is not muted.
+    void micDeviceMutedFollowsTheCapturedMic()
+    {
+        pw::PwContext pw; // never started: stand-in graph only
+        engine::Engine engine(&pw);
+        QSignalSpy changed(&engine, &engine::Engine::micDeviceMutedChanged);
+        auto flush = [] {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::Timer);
+            QCoreApplication::processEvents();
+        };
+        pw::Graph g = devices(); // the webcam (2) is the default source
+        auto install = [&](const QString &defaultSource = QStringLiteral("alsa_input.webcam")) {
+            pw.testingInstallGraph(g);
+            pw.testingSetDefaults(QStringLiteral("alsa_output.usb-headset"), defaultSource);
+            flush();
+        };
+        auto mute = [&](uint32_t id, bool muted) {
+            g.nodes[id].volumes = {1.0f};
+            g.nodes[id].muted = muted;
+        };
+        QVERIFY(!engine.micDeviceMuted()); // not connected
+
+        // Following the default: the webcam.
+        install();
+        mute(1, true); // the headset, not captured
+        install();
+        QVERIFY(!engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 0);
+        mute(2, true);
+        install();
+        QVERIFY(engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 1);
+        install(QStringLiteral("alsa_input.laptop")); // the default moves to an unmuted mic
+        QVERIFY(!engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 2);
+
+        // The chosen headset mic, muted outside Rostrum. Rostrum's own mute plays no part.
+        engine.setMicDevice(QStringLiteral("alsa_input.usb-headset"));
+        flush();
+        QVERIFY(engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 3);
+        engine.setMicMuted(true);
+        flush();
+        QVERIFY(engine.micDeviceMuted());
+        engine.setMicMuted(false);
+        mute(1, false);
+        install();
+        QVERIFY(!engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 4);
+
+        // Unplugged with no fallback: missing, not muted, even with the default mic muted.
+        mute(1, true);
+        install();
+        QVERIFY(engine.micDeviceMuted());
+        const pw::Node headset = g.nodes.take(1);
+        mute(2, true);
+        install();
+        QVERIFY(engine.micSilenced());
+        QVERIFY(!engine.micDeviceMuted());
+        // With the fallback on, the default stands in, and its mute counts.
+        engine.setMicFallback(true);
+        flush();
+        QVERIFY(!engine.micSilenced());
+        QCOMPARE(engine.resolvedSourceName(), QStringLiteral("alsa_input.webcam"));
+        QVERIFY(engine.micDeviceMuted());
+        mute(2, false);
+        install();
+        QVERIFY(!engine.micDeviceMuted());
+        g.nodes.insert(1, headset); // back, still muted
+        install();
+        QCOMPARE(engine.resolvedSourceName(), QStringLiteral("alsa_input.usb-headset"));
+        QVERIFY(engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 9);
+
+        // Losing PipeWire: nothing is known.
+        pw.testingInstallGraph(g, pw::PwContext::State::Connecting);
+        flush();
+        QVERIFY(!engine.micDeviceMuted());
+        QCOMPARE(changed.count(), 10);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestEngine)

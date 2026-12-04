@@ -50,7 +50,7 @@ status() { "$@" >/dev/null 2>&1; echo $?; }
 prop() { gdbus call --session --dest $DEST --object-path $OBJ --method org.freedesktop.DBus.Properties.Get $IFACE "$1"; }
 call() { m=$1; shift; gdbus call --session --dest $DEST --object-path $OBJ --method "$IFACE.$m" "$@" 2>&1; }
 level() { call ListBusLevels | grep -oE "\('$1'[^)]*\)"; }
-err() { "$@" | grep -o 'GDBus.Error:[A-Za-z0-9.]*'; }
+err() { "$@" 2>&1 | grep -o 'GDBus.Error:[A-Za-z0-9.]*'; }
 
 # Guarded deck commands must exit without starting an instance, even without a display.
 check "no-start absent control" "2" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start --toggle-mic)"
@@ -118,6 +118,19 @@ check "BusLevelsChanged after undoing" "('game', 'Game', 1.0, 1.0, false, 'both'
 check "MicMuted property" "(<true>,)" "$(prop MicMuted)"
 check "toggle mic with no-start" "0" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start --toggle-mic)"
 check "MicMuted after toggle" "(<false>,)" "$(prop MicMuted)"
+# MicDeviceMuted is the captured mic's own mute, set outside Rostrum. Without PipeWire there is no
+# mic. Rostrum's own mute never sets it, it is in GetAll, and nothing can set it over D-Bus.
+check "MicDeviceMuted without a mic" "(<false>,)" "$(prop MicDeviceMuted)"
+call SetMicMuted true >/dev/null
+check "Rostrum's mute is not the device's" "(<false>,)" "$(prop MicDeviceMuted)"
+call SetMicMuted false >/dev/null
+check "MicDeviceMuted in GetAll" "1" "$(gdbus call --session --dest $DEST --object-path $OBJ \
+    --method org.freedesktop.DBus.Properties.GetAll $IFACE | grep -c "'MicDeviceMuted': <false>")"
+setprop() { gdbus call --session --dest $DEST --object-path $OBJ --method org.freedesktop.DBus.Properties.Set \
+    $IFACE "$1" "$2" 2>&1; }
+check "MicDeviceMuted is read-only" "GDBus.Error:org.freedesktop.DBus.Error.PropertyReadOnly" \
+    "$(err setprop MicDeviceMuted '<true>')"
+check "MicDeviceMuted not added to the rows" "6" "$(level mic | awk -F, '{print NF}')"
 # On its own, --no-start asks whether Rostrum is running.
 check "no-start alone while running" "0" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start)"
 check "unknown scene" "1" "$(status "$B" --scene Nowhere)"

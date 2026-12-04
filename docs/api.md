@@ -150,7 +150,8 @@ object, carrying only the properties that changed.
 
 | Property | Type | Meaning |
 | --- | --- | --- |
-| `MicMuted` | `b` | Nothing from the mic reaches the stream: muted, push to mute held, or panic |
+| `MicMuted` | `b` | Rostrum's own mic mute: muted (and push to talk not held), push to mute held, or panic. A mute set on the mic outside Rostrum is `MicDeviceMuted` |
+| `MicDeviceMuted` | `b` | The mic Rostrum captures (the chosen one, the default, or the one standing in) is muted outside Rostrum: in another mixer, or with the desktop's mic-mute key. False while no mic is captured: a missing mic is not a muted one. Not in the `ListBusLevels` rows. See [Changes made in other mixers](#changes-made-in-other-mixers) |
 | `StreamMuted` | `b` | The Stream master is muted, by the user or by panic |
 | `Panic` | `b` | Panic mute is on. Never saved |
 | `CurrentScene` | `s` | The live scene's name |
@@ -204,8 +205,14 @@ mic bus and each playback bus) follow it:
   volume applet, changes one, Rostrum sets it back to the live scene's value within a second. (It
   sets a device at most once a second, so after a change of its own it waits out that second.) No
   signal is sent: the rows did not change. To change a level, use Rostrum or this interface.
-- **The mic and the headphones are not Rostrum's.** Their own levels and mutes are not in the
-  lists or signals.
+- **The mic and the headphones are not Rostrum's.** Their own levels are not reported. A mute set
+  on the mic Rostrum captures, in another mixer or with the desktop's mic-mute key, shows as
+  `MicDeviceMuted`, never as `MicMuted` or the mic's row: nothing from that mic then reaches the
+  stream, whatever `MicMuted` says. A headset that mutes itself without telling PipeWire cannot be
+  seen.
+
+A mute light or deck key that should only show live when the stream hears the mic checks both:
+`MicMuted` false and `MicDeviceMuted` false.
 
 ### Errors
 
@@ -351,6 +358,7 @@ Rostrum 0.1.0 had every method and property above except these:
 | `ListBusChat`, `ChatMic`, `<bus>.chat` | next release |
 | `BusLevelsChanged`, `BusChatChanged` signals | next release |
 | `rostrum --no-start` alone exits 0 when Rostrum is running | next release |
+| `MicDeviceMuted` | next release |
 
 A client that needs a newer member can introspect the object first, or treat
 `org.freedesktop.DBus.Error.UnknownMethod` as "not on this version".

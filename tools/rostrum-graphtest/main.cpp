@@ -614,6 +614,10 @@ int main(int argc, char **argv)
     QObject::connect(&engine, &engine::Engine::micRestored, &app, [&] {
         QTextStream(stdout) << "Mic back: " << engine.resolvedSourceName() << "\n";
     });
+    QObject::connect(&engine, &engine::Engine::micDeviceMutedChanged, &app, [&] {
+        QTextStream(stdout) << "Mic device muted: " << (engine.micDeviceMuted() ? "yes" : "no") << " ("
+                            << engine.resolvedSourceName() << ")\n";
+    });
 
     if (const int s = parser.value(seconds).toInt(); s > 0) {
         QTimer::singleShot(s * 1000, &app, &QCoreApplication::quit);
