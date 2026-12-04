@@ -690,6 +690,14 @@ bool Engine::micSilenced() const
     return !m_micFallback && micMissing();
 }
 
+void Engine::recheckVolumesIn(qint64 ms)
+{
+    ms = std::max<qint64>(ms, 1);
+    if (!m_volumeRecheck.isActive() || m_volumeRecheck.remainingTime() > ms) {
+        m_volumeRecheck.start(int(ms));
+    }
+}
+
 void Engine::setMonoHeadphones(bool on)
 {
     if (m_monoHeadphones == on) {
@@ -1298,7 +1306,15 @@ void Engine::reconcileVolumes()
         for (qsizetype i = 0; i < n->volumes.size(); ++i) {
             reportedDiffers = reportedDiffers || qAbs(n->volumes.at(i) - want.value(i, want.last())) > 0.001f;
         }
-        if (sentSame && !(reportedDiffers && sent.when.elapsed() >= kVolumeResendMs)) {
+        if (sentSame && reportedDiffers && sent.when.elapsed() < kVolumeResendMs) {
+            // Within the second, nothing may happen in PipeWire again to bring Rostrum back here
+            // (another mixer stays connected and quiet), so look again when the second is up.
+            // Right after a send this is usually PipeWire not having reported it yet; the look
+            // then finds the node matching and sends nothing.
+            recheckVolumesIn(kVolumeResendMs - sent.when.elapsed());
+            return;
+        }
+        if (sentSame && !reportedDiffers) {
             return;
         }
         sent.volumes = want;

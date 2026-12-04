@@ -183,7 +183,12 @@ Fader positions are perceptual: linear gain = position³, as in pavucontrol. The
 
 If something else changes a Rostrum node's volume (WirePlumber's state restore, another mixer),
 Rostrum re-applies the scene value at most once a second, so two tools cannot get into a loop.
-Every channel is compared, so a balance changed elsewhere comes back too.
+Every channel is compared, so a balance changed elsewhere comes back too. A change that lands
+within a second of Rostrum's own write is re-applied when that second is up, by a single-shot timer
+that runs only while a node differs: a mixer such as pavucontrol stays connected and sends nothing
+more, so no later graph event would bring Rostrum back to it. The scene is never updated from the
+node, so `ListBusLevels` and its signal keep the scene's values, which PipeWire matches again
+within the second (docs/api.md, Changes made in other mixers).
 
 Balance is per bus (`balance` in the scene's `[[bus]]`, -1 left to 1 right, 0 = centre and not
 written). It is a level like the fader: saved with the scene, and it makes the scene dirty. Values

@@ -195,6 +195,18 @@ To keep hardware in step, such as motor faders or key lights:
 5. When Rostrum restarts, its unique bus name changes (`NameOwnerChanged` for
    `dev.getrostrum.Rostrum`). Read the lists again.
 
+### Changes made in other mixers
+
+The lists, signals and properties describe Rostrum's mix. Rostrum's own devices (the masters, the
+mic bus and each playback bus) follow it:
+
+- **Their levels and mutes are Rostrum's.** If another mixer, such as pavucontrol or a desktop
+  volume applet, changes one, Rostrum sets it back to the live scene's value within a second. (It
+  sets a device at most once a second, so after a change of its own it waits out that second.) No
+  signal is sent: the rows did not change. To change a level, use Rostrum or this interface.
+- **The mic and the headphones are not Rostrum's.** Their own levels and mutes are not in the
+  lists or signals.
+
 ### Errors
 
 Only the error name is meant for programs. The message is for people, translated, and may change.

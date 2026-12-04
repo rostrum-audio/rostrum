@@ -328,6 +328,8 @@ protected:
     // The chat mic should exist: the mix runs, it is wanted and per-mix levels are in use.
     bool chatMicNeeded() const;
     void updateChatMic(); // emits chatMicChanged when chatMicActive() or chatUnavailable() changed
+    // Look at the volumes again in `ms`, unless a look is already due sooner.
+    void recheckVolumesIn(qint64 ms);
     void applyMicFxControls(const pw::Node &fx);
     void micFxConnectionChanged();
     bool micFxWanted() const;
@@ -438,6 +440,9 @@ protected:
         QElapsedTimer when;
     };
     QHash<uint32_t, SentVolume> m_sentVolume;
+    // Due while a node differs from what Rostrum sent less than a second ago, so the scene is put
+    // back once the second is up even if PipeWire reports nothing more. Idle otherwise.
+    QTimer m_volumeRecheck;
     struct Fade
     {
         Level from;

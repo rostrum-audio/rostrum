@@ -71,6 +71,9 @@ Engine::Engine(pw::PwContext *pw, QObject *parent)
     });
     m_fxTimer.setSingleShot(true);
     connect(&m_fxTimer, &QTimer::timeout, this, &Engine::scheduleReconcile);
+    m_volumeRecheck.setSingleShot(true);
+    m_volumeRecheck.setTimerType(Qt::PreciseTimer);
+    connect(&m_volumeRecheck, &QTimer::timeout, this, &Engine::scheduleReconcile);
     m_fadeTimer.setInterval(kFadeStepMs);
     m_fadeTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_fadeTimer, &QTimer::timeout, this, &Engine::fadeTick);

@@ -32,6 +32,10 @@ in the release notes. Each release's page has its notes and downloads:
   5 seconds, instead of leaving Rostrum running until it is killed.
 - Global shortcuts through the desktop portal are no longer bound again after the session bus has
   gone, which could make Rostrum crash with Qt before 6.11.3.
+- A level or mute changed in another mixer on one of Rostrum's devices within a second of
+  Rostrum's own change to it is now set back when that second is up. Before, it could stay until
+  something else happened in PipeWire, while the lists and signals showed Rostrum's value: an
+  outside unmute of Rostrum Mic right after muting it could leave the mic on stream.
 
 ## [0.4.0] - 2026-11-19
 
