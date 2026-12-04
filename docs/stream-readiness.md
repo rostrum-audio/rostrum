@@ -1,9 +1,13 @@
 # Stream readiness
 
-On the OBS page, select **Check stream readiness**. This reads the current engine controls,
-selected/resolved devices, PipeWire channel links and their processing states, and a live
-obs-websocket snapshot. It does not create links, unmute anything, change OBS settings, play
-sounds, record audio, enable fallback, or upload data. OBS setup/undo remain separate actions.
+On the OBS page, select **Check Again**: it reads OBS and the devices again, then runs these
+checks. They read the current engine controls, selected/resolved devices, PipeWire channel links
+and their processing states, and a live obs-websocket snapshot. They do not create links, unmute
+anything, change OBS settings, play sounds, record audio, enable fallback, or upload data. OBS
+setup/undo remain separate actions.
+
+The Stream readiness card shows the summary and every Needs attention result. The groups, the
+counts and the limits of the check sit behind **Show checks**.
 
 The summary counts individual checks, rather than claiming overall stream readiness. Controls,
 Devices, Routing and OBS capture are separate expandable groups. All Needs attention results
