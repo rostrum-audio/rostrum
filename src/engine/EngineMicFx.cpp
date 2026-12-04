@@ -456,7 +456,8 @@ void Engine::reconcileMicFx()
 }
 
 // Sends the controls that differ from what the node reports. Another tool changing them is
-// overruled at most once per second, like volumes.
+// overruled at most once per second, like volumes. A change inside that second is looked at again
+// when the second is up (recheckVolumesIn), so a quiet mixer cannot leave a wrong control in place.
 void Engine::applyMicFxControls(const pw::Node &fx)
 {
     QList<QPair<QString, QVariant>> send;
@@ -467,6 +468,7 @@ void Engine::applyMicFxControls(const pw::Node &fx)
         }
         SentControl &sent = m_fxSent[c.key];
         if (sent.when.isValid() && sent.value == c.value && sent.when.elapsed() < kFxControlResendMs) {
+            recheckVolumesIn(kFxControlResendMs - sent.when.elapsed());
             continue;
         }
         sent.value = c.value;

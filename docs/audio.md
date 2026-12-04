@@ -188,7 +188,8 @@ within a second of Rostrum's own write is re-applied when that second is up, by 
 that runs only while a node differs: a mixer such as pavucontrol stays connected and sends nothing
 more, so no later graph event would bring Rostrum back to it. The scene is never updated from the
 node, so `ListBusLevels` and its signal keep the scene's values, which PipeWire matches again
-within the second (docs/api.md, Changes made in other mixers).
+within the second (docs/api.md, Changes made in other mixers). Studio Voice controls on
+`rostrum.micfx` use the same once-a-second rule and the same recheck.
 
 Balance is per bus (`balance` in the scene's `[[bus]]`, -1 left to 1 right, 0 = centre and not
 written). It is a level like the fader: saved with the scene, and it makes the scene dirty. Values
