@@ -148,6 +148,7 @@ struct PwContext::Impl
     QString wireplumberVersion;
     bool hasWirePlumber = false;
     QList<uint32_t> testingDestroyRequests; // only filled while unconnected
+    QList<uint32_t> testingVolumeRequests;  // only filled while unconnected
     std::optional<QHash<uint32_t, Link>> testingLoopLinks; // only set while unconnected
     Graph graph;
     QHash<uint32_t, QHash<QString, QString>> metadataValues;
@@ -1177,6 +1178,7 @@ bool PwContext::roundtrip(int timeoutMs)
 }
 
 QList<uint32_t> PwContext::testingDestroyRequests() const { return d->testingDestroyRequests; }
+QList<uint32_t> PwContext::testingVolumeRequests() const { return d->testingVolumeRequests; }
 
 void PwContext::testingSetSetting(const QString &key, const QString &value)
 {
@@ -1292,6 +1294,9 @@ bool PwContext::setDeviceProfile(uint32_t deviceId, uint32_t profileIndex, bool 
 void PwContext::sendProps(uint32_t nodeId, const QList<float> &volumes, int mute)
 {
     const Node *n = d->graph.node(nodeId);
+    if (n && !d->loop && (!volumes.isEmpty() || mute >= 0)) {
+        d->testingVolumeRequests.append(nodeId);
+    }
     if (!n || !d->loop || (volumes.isEmpty() && mute < 0)) {
         return;
     }

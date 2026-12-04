@@ -2,6 +2,7 @@
 #include "core/SceneStore.h"
 #include "core/SceneToml.h"
 #include "core/Settings.h"
+#include "core/Volume.h"
 #include "engine/Engine.h"
 #include "engine/MixPlan.h"
 #include "engine/NodeSpecs.h"
@@ -14,6 +15,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QEvent>
@@ -2470,6 +2472,68 @@ private Q_SLOTS:
         engine.createMix();
         QVERIFY(engine.mixError().isEmpty());
     }
+
+    // #55: another mixer changes a Rostrum node within a second of Rostrum's own write. Rostrum
+    // resends at most once a second, and nothing else may happen in PipeWire afterwards (the mixer
+    // stays connected), so the scene must be put back when the second is up, without a graph event.
+    void outsideChangeWithinTheSecondIsPutBack()
+    {
+        struct RecheckEngine : engine::Engine
+        {
+            using engine::Engine::Engine;
+            bool recheckDue() const { return m_volumeRecheck.isActive(); }
+        };
+        pw::PwContext pw; // never started: stand-in graph only
+        RecheckEngine engine(&pw);
+        auto flush = [] {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::Timer);
+            QCoreApplication::processEvents();
+        };
+        constexpr uint32_t kStream = 200;
+        auto sends = [&] { return pw.testingVolumeRequests().count(kStream); };
+        const auto level = float(volume::faderToLinear(engine.scene().masterStream));
+        pw::Graph g;
+        pw::Node stream = node(kStream, "rostrum.stream", "Audio/Sink", 9000);
+        stream.channels = 2;
+        g.nodes.insert(kStream, stream);
+        // PipeWire reports a node's Props as `reported` (an empty list: not yet).
+        auto report = [&](QList<float> volumes, bool muted) {
+            g.nodes[kStream].volumes = volumes;
+            g.nodes[kStream].muted = muted;
+            pw.testingInstallGraph(g);
+            flush();
+        };
+
+        engine.createMix();
+        report({}, false);
+        QCOMPARE(sends(), 1);
+        report({level, level}, false); // PipeWire took it
+        QCOMPARE(sends(), 1);
+        QVERIFY2(!engine.recheckDue(), "Nothing differs, so nothing may wake Rostrum up");
+
+        QElapsedTimer sinceWrite;
+        sinceWrite.start();
+        engine.setMasterStreamMuted(true);
+        flush();
+        QCOMPARE(sends(), 2);
+        report({level, level}, true);
+        report({0.2f, 0.2f}, false);                 // another mixer, a moment after Rostrum's write
+        QCOMPARE(sends(), 2);                        // not at once: at most once a second
+        QTRY_COMPARE_WITH_TIMEOUT(sends(), 3, 3000); // with no graph event since
+        QVERIFY2(sinceWrite.elapsed() >= 950, qPrintable(QString::number(sinceWrite.elapsed())));
+        report({level, level}, true); // the scene again
+        QVERIFY(!engine.recheckDue());
+        QTest::qWait(1500);
+        QCOMPARE(sends(), 3);
+
+        // Outside the second the scene is put back at once, as before.
+        report({0.2f, 0.2f}, false);
+        QCOMPARE(sends(), 4);
+        report({level, level}, true);
+        QVERIFY(!engine.recheckDue());
+    }
+
 };
 
 QTEST_GUILESS_MAIN(TestEngine)
