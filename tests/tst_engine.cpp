@@ -2534,6 +2534,89 @@ private Q_SLOTS:
         QVERIFY(!engine.recheckDue());
     }
 
+    // Studio Voice controls: same 1 s hole as volumes. An outside change inside the second is put
+    // back when the second is up, with no further graph event.
+    void outsideStudioVoiceChangeWithinTheSecondIsPutBack()
+    {
+        struct RecheckEngine : engine::Engine
+        {
+            using engine::Engine::Engine;
+            bool recheckDue() const { return m_volumeRecheck.isActive(); }
+        };
+        pw::PwContext pw; // never started: stand-in graph only
+        RecheckEngine engine(&pw);
+        auto flush = [] {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::Timer);
+            QCoreApplication::processEvents();
+        };
+        engine.setMicFilterPlugin(QStringLiteral("/opt/rostrum/lib/rostrum/librostrum-dsp.so"), true, QString());
+        micfx::Settings s;
+        s.enabled = true;
+        engine.setMicFilters(s);
+        engine.createMix();
+
+        constexpr uint32_t kFx = 150;
+        const QList<micfx::Control> want = micfx::controls(engine.micFilters(), true);
+        QVERIFY(!want.isEmpty());
+        const QString pokeKey = want.first().key;
+        const float pokeWant = want.first().value;
+
+        auto graph = [&](bool loaded, float reportedFirst) {
+            pw::Graph g = devices();
+            g.factories.insert(900, QStringLiteral("spa-node-factory"));
+            pw::Node fx = node(kFx, "rostrum.micfx", "");
+            fx.props.insert(QStringLiteral("rostrum.role"), QStringLiteral("micfx"));
+            fx.props.insert(QStringLiteral("factory.name"), QStringLiteral("audio.convert"));
+            fx.props.insert(QStringLiteral("convert.direction"), QStringLiteral("output"));
+            fx.props.insert(QStringLiteral("node.force-quantum"), QStringLiteral("512"));
+            fx.running = true;
+            if (loaded) {
+                for (const auto &c : want) {
+                    fx.params.insert(c.key, double(c.key == pokeKey ? reportedFirst : c.value));
+                }
+            }
+            g.nodes.insert(fx.id, fx);
+            g.ports.insert(500, port(500, kFx, false, "MONO"));
+            g.ports.insert(501, port(501, kFx, true, "MONO"));
+            pw::Node filtered = node(151, "rostrum.filtered", "Audio/Source/Virtual", 9001);
+            filtered.props.insert(QStringLiteral("rostrum.role"), QStringLiteral("filtered"));
+            g.nodes.insert(filtered.id, filtered);
+            return g;
+        };
+        auto params = [&] { return pw.testingParamRequests().count(kFx); };
+
+        // First pass: send the graph. Controls count as sent then.
+        pw.testingInstallGraph(graph(false, pokeWant));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Active);
+        const int afterGraph = params();
+        QVERIFY(afterGraph >= 1);
+
+        // Graph is loaded and matches: applyMicFxControls sends nothing more.
+        pw.testingInstallGraph(graph(true, pokeWant));
+        flush();
+        QCOMPARE(params(), afterGraph);
+        QVERIFY(!engine.recheckDue());
+
+        QElapsedTimer sinceMatch;
+        sinceMatch.start();
+        // Another mixer changes a control inside the resend second.
+        pw.testingInstallGraph(graph(true, pokeWant + 1.0f));
+        flush();
+        QCOMPARE(params(), afterGraph); // not at once
+        QVERIFY(engine.recheckDue());
+        QTRY_COMPARE_WITH_TIMEOUT(params(), afterGraph + 1, 3000);
+        QVERIFY2(sinceMatch.elapsed() >= 950, qPrintable(QString::number(sinceMatch.elapsed())));
+
+        // Report the scene's value again: idle, no further sends.
+        pw.testingInstallGraph(graph(true, pokeWant));
+        flush();
+        QVERIFY(!engine.recheckDue());
+        QTest::qWait(1500);
+        QCOMPARE(params(), afterGraph + 1);
+    }
+
     // #55: MicDeviceMuted follows the mute of the mic Rostrum captures: the chosen one, the
     // default when it follows the default, or the one standing in. A missing mic is not muted.
     void micDeviceMutedFollowsTheCapturedMic()

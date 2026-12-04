@@ -151,6 +151,7 @@ struct PwContext::Impl
     bool hasWirePlumber = false;
     QList<uint32_t> testingDestroyRequests; // only filled while unconnected
     QList<uint32_t> testingVolumeRequests;  // only filled while unconnected
+    QList<uint32_t> testingParamRequests;   // only filled while unconnected
     std::optional<QHash<uint32_t, Link>> testingLoopLinks; // only set while unconnected
     Graph graph;
     QHash<uint32_t, QHash<QString, QString>> metadataValues;
@@ -1109,7 +1110,13 @@ void PwContext::setPortConfig(uint32_t nodeId, bool output, int channels)
 
 void PwContext::setNodeParams(uint32_t nodeId, const QList<QPair<QString, QVariant>> &params)
 {
-    if (!d->loop || params.isEmpty()) {
+    if (params.isEmpty()) {
+        return;
+    }
+    if (!d->loop) {
+        if (d->graph.node(nodeId)) {
+            d->testingParamRequests.append(nodeId);
+        }
         return;
     }
     QList<QByteArray> keys;
@@ -1181,6 +1188,7 @@ bool PwContext::roundtrip(int timeoutMs)
 
 QList<uint32_t> PwContext::testingDestroyRequests() const { return d->testingDestroyRequests; }
 QList<uint32_t> PwContext::testingVolumeRequests() const { return d->testingVolumeRequests; }
+QList<uint32_t> PwContext::testingParamRequests() const { return d->testingParamRequests; }
 
 void PwContext::testingSetSetting(const QString &key, const QString &value)
 {
