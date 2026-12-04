@@ -690,6 +690,26 @@ bool Engine::micSilenced() const
     return !m_micFallback && micMissing();
 }
 
+bool Engine::micDeviceMuted() const
+{
+    if (m_pw->state() != pw::PwContext::State::Ready || micSilenced()) {
+        return false;
+    }
+    const pw::Node *mic = resolveSource();
+    return mic && mic->muted;
+}
+
+void Engine::updateMicDeviceMuted()
+{
+    const bool muted = micDeviceMuted();
+    if (muted != m_micDeviceMuted) {
+        m_micDeviceMuted = muted;
+        qCInfo(lcEngine) << "mic device" << (muted ? "muted" : "unmuted")
+                         << "outside Rostrum:" << resolvedSourceName();
+        Q_EMIT micDeviceMutedChanged();
+    }
+}
+
 void Engine::recheckVolumesIn(qint64 ms)
 {
     ms = std::max<qint64>(ms, 1);

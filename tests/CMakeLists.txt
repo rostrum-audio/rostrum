@@ -185,7 +185,7 @@ if(ROSTRUM_AUDIO_INTEGRATION_TESTS)
         $<TARGET_FILE:rostrum-test-stream>)
     add_test(NAME audio_obs_capture_lost COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/integration/obs-capture-lost.py $<TARGET_FILE:rostrum-graphtest>)
-    # Other mixers changing Rostrum's nodes (#55).
+    # Other mixers changing Rostrum's nodes or the mic device (#55).
     add_test(NAME audio_external_changes COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/integration/external-changes.py $<TARGET_FILE:rostrum-graphtest>)
     if(TARGET rostrum)

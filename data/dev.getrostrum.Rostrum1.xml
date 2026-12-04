@@ -19,8 +19,15 @@
 -->
 <node>
   <interface name="dev.getrostrum.Rostrum1">
-    <!-- True when nothing from the mic reaches the stream: muted, push to mute held or panic. -->
+    <!-- Rostrum's own mic mute: muted (and push to talk not held), push to mute held, or panic.
+         A mute set on the mic outside Rostrum is MicDeviceMuted. -->
     <property name="MicMuted" type="b" access="read">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <!-- The mic Rostrum captures (the chosen one, the default, or the one standing in) is muted
+         outside Rostrum: in another mixer, or with the desktop's mic-mute key. False while no mic
+         is captured, so a missing mic is not a muted one. Not in the ListBusLevels rows. -->
+    <property name="MicDeviceMuted" type="b" access="read">
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
     <!-- True when the Stream master is muted, by the user or by panic. -->

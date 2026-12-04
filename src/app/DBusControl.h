@@ -83,6 +83,7 @@ class DBusControl : public QObject, protected QDBusContext
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "dev.getrostrum.Rostrum1")
     Q_PROPERTY(bool MicMuted READ micMuted)
+    Q_PROPERTY(bool MicDeviceMuted READ micDeviceMuted)
     Q_PROPERTY(bool StreamMuted READ streamMuted)
     Q_PROPERTY(bool Panic READ panic)
     Q_PROPERTY(QString CurrentScene READ currentScene)
@@ -106,6 +107,7 @@ public:
     bool registerOn(QDBusConnection bus);
 
     bool micMuted() const;
+    bool micDeviceMuted() const; // the captured mic muted outside Rostrum (Engine::micDeviceMuted)
     bool streamMuted() const;
     bool panic() const;
     QString currentScene() const;

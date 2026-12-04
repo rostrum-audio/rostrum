@@ -187,6 +187,10 @@ public:
     void setMicFallback(bool on);
     bool micFallback() const { return m_micFallback; }
     bool micSilenced() const; // the saved mic is missing and nothing stands in for it
+    // The mute of the mic Rostrum captures (the chosen one, the default, or the one standing in),
+    // as PipeWire reports it: set by another mixer or the desktop's mic-mute key, never by Rostrum.
+    // False while no mic is captured, so a missing mic is not reported as a muted one.
+    bool micDeviceMuted() const;
     // Friendly label for the saved device while it is unplugged; empty when nothing is missing.
     QString missingMicLabel() const;
     QString missingHeadphonesLabel() const;
@@ -301,6 +305,7 @@ Q_SIGNALS:
     void micFiltersTripped(const QString &reason);
     void chatLoopChanged(); // chatLoopApps() changed
     void chatMicChanged(); // chatMicActive() or chatUnavailable() changed
+    void micDeviceMutedChanged();
 
 protected:
     void scheduleReconcile();
@@ -328,6 +333,7 @@ protected:
     // The chat mic should exist: the mix runs, it is wanted and per-mix levels are in use.
     bool chatMicNeeded() const;
     void updateChatMic(); // emits chatMicChanged when chatMicActive() or chatUnavailable() changed
+    void updateMicDeviceMuted(); // emits micDeviceMutedChanged when micDeviceMuted() changed
     // Look at the volumes again in `ms`, unless a look is already due sooner.
     void recheckVolumesIn(qint64 ms);
     void applyMicFxControls(const pw::Node &fx);
@@ -443,6 +449,7 @@ protected:
     // Due while a node differs from what Rostrum sent less than a second ago, so the scene is put
     // back once the second is up even if PipeWire reports nothing more. Idle otherwise.
     QTimer m_volumeRecheck;
+    bool m_micDeviceMuted = false; // last value micDeviceMutedChanged reported
     struct Fade
     {
         Level from;

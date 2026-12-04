@@ -120,6 +120,7 @@ DBusControl::DBusControl(AppController *app, QObject *parent)
     }
     connect(m_app->engine(), &engine::Engine::perMixLevelsChanged, this, &DBusControl::publishChanges);
     connect(m_app->engine(), &engine::Engine::chatMicChanged, this, &DBusControl::publishChanges);
+    connect(m_app->engine(), &engine::Engine::micDeviceMutedChanged, this, &DBusControl::publishChanges);
 }
 
 DBusControl::~DBusControl() = default;
@@ -147,6 +148,10 @@ bool DBusControl::registerOn(QDBusConnection bus)
 bool DBusControl::micMuted() const
 {
     return m_app->engine()->effectiveMicMuted();
+}
+bool DBusControl::micDeviceMuted() const
+{
+    return m_app->engine()->micDeviceMuted();
 }
 bool DBusControl::streamMuted() const
 {
@@ -190,6 +195,7 @@ void DBusControl::publishChanges()
         m_chatSignal.changed();
     }
     const QVariantMap now{{QStringLiteral("MicMuted"), micMuted()},
+                          {QStringLiteral("MicDeviceMuted"), micDeviceMuted()},
                           {QStringLiteral("StreamMuted"), streamMuted()},
                           {QStringLiteral("Panic"), panic()},
                           {QStringLiteral("CurrentScene"), currentScene()},

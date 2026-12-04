@@ -19,6 +19,9 @@ in the release notes. Each release's page has its notes and downloads:
 - OpenDeck plugin 1.6.0 follows those signals, so volume and bus keys show a level or mute
   changed elsewhere straight away instead of within a second. With an older Rostrum it reads the
   lists every second, as before.
+- D-Bus property `MicDeviceMuted` is true while the mic Rostrum captures is muted outside
+  Rostrum, in another mixer or with the desktop's mic-mute key, so a mute light can show that the
+  stream does not hear the mic. `MicMuted` stays Rostrum's own mute.
 
 ### Fixed
 

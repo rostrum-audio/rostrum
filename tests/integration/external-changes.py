@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Changes made outside Rostrum, in a private PipeWire session (#55).
 
-Another mixer changes one of Rostrum's nodes within a second of Rostrum's own write to it. Rostrum
-puts the scene's value back within about a second, without any further graph event.
+1. Another mixer changes one of Rostrum's nodes within a second of Rostrum's own write to it.
+   Rostrum puts the scene's value back within about a second, without any further graph event.
+2. MicDeviceMuted follows the mute of the mic Rostrum captures, and is false once that mic is gone.
 """
 import importlib.util
 from pathlib import Path
@@ -125,6 +126,30 @@ def main():
         outside_change(s, driver, "mic-muted=1", (None, True), "{ mute: false }", "outside unmute")
         outside_change(s, driver, "mic-muted=0", (volumes[0], False), quiet, "outside level")
         print("PASS outside changes to Rostrum's nodes are put back inside the resend second", flush=True)
+
+        # The mic device itself, muted the way pavucontrol or the desktop's mic-mute key does.
+        def reported(state, count):
+            line = f"Mic device muted: {state} ({MIC})\n"
+            s.wait(f"MicDeviceMuted {state} ({count})", lambda: driver.text().count(line) >= count)
+
+        if "Mic device muted:" in driver.text():
+            raise Failure("MicDeviceMuted changed before the mic was muted")
+        mic = str(node_id(s, MIC))
+        s.command("pw-cli", "set-param", mic, "Props", "{ mute: true }")
+        reported("yes", 1)
+        s.command("pw-cli", "set-param", mic, "Props", "{ mute: false }")
+        reported("no", 1)
+        s.command("pw-cli", "set-param", mic, "Props", "{ mute: true }")
+        reported("yes", 2)
+        # Unplugged with no fallback: nothing reaches the stream, but the mic is missing, not muted.
+        s.remove(MIC)
+        s.wait("mic reported missing", lambda: "stream mic silent." in driver.text())
+        s.wait("MicDeviceMuted false once the mic is gone",
+               lambda: driver.text().count("Mic device muted: no") >= 2)
+        if props(s, "rostrum.mic")[1] is not True:
+            raise Failure("rostrum.mic is not muted while the mic is missing")
+        print("PASS MicDeviceMuted follows the captured mic's own mute, and is false once it is gone",
+              flush=True)
     finally:
         safety.cleanup_preserving_failure(s.close)
         safety.cleanup_preserving_failure(safety.close_sessions)

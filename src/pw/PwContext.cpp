@@ -68,7 +68,9 @@ bool wantsProps(const QMap<QString, QString> &p)
 {
     const QString cls = p.value(QStringLiteral(PW_KEY_MEDIA_CLASS));
     const QString name = p.value(QStringLiteral(PW_KEY_NODE_NAME));
-    return cls == QLatin1String("Stream/Output/Audio") || name.startsWith(QLatin1String("rostrum."));
+    // Sources for the mute of the mic Rostrum captures (MicDeviceMuted).
+    return cls == QLatin1String("Stream/Output/Audio") || cls.startsWith(QLatin1String("Audio/Source")) ||
+           name.startsWith(QLatin1String("rostrum."));
 }
 
 } // namespace

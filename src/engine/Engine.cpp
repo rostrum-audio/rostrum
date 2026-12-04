@@ -493,6 +493,7 @@ void Engine::reconcile()
         m_sendWaiting.clear();
         updatePerMixLevels();
         updateChatMic();
+        updateMicDeviceMuted();
         if (m_reportedReady) {
             m_reportedReady = false;
             Q_EMIT mixStateChanged();
@@ -515,6 +516,7 @@ void Engine::reconcile()
     reconcileMicRoutes();
     updateChatLoop();
     updateChatMic();
+    updateMicDeviceMuted();
     // Compare with the last reported state: the graph changes before this pass runs.
     const bool ready = mixReady();
     // reconcileLinks keeps a pending entry for every wanted link that does not exist yet, so none
