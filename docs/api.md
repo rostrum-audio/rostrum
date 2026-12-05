@@ -354,11 +354,11 @@ Rostrum 0.1.0 had every method and property above except these:
 | --- | --- |
 | `--no-start` | 0.2.0 |
 | `<bus>.stream` and `<bus>.phones` in `SetBusVolume` and `--set-volume` | 0.4.0 |
-| `StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `PerMixLevels` | next release |
-| `ListBusChat`, `ChatMic`, `<bus>.chat` | next release |
-| `BusLevelsChanged`, `BusChatChanged` signals | next release |
-| `rostrum --no-start` alone exits 0 when Rostrum is running | next release |
-| `MicDeviceMuted` | next release |
+| `StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `PerMixLevels` | 0.5.0 |
+| `ListBusChat`, `ChatMic`, `<bus>.chat` | 0.5.0 |
+| `BusLevelsChanged`, `BusChatChanged` signals | 0.5.0 |
+| `rostrum --no-start` alone exits 0 when Rostrum is running | 0.5.0 |
+| `MicDeviceMuted` | 0.5.0 |
 
 A client that needs a newer member can introspect the object first, or treat
 `org.freedesktop.DBus.Error.UnknownMethod` as "not on this version".

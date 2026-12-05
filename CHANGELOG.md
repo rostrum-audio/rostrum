@@ -7,6 +7,8 @@ in the release notes. Each release's page has its notes and downloads:
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
 ### Added
 
 - Tick **Voice chat** on a playback bus so Discord and games hear that bus through
@@ -120,7 +122,8 @@ First release.
      delivery across PipeWire quantum changes were fixed. Those fixes came during the 0.1.0
      candidates, before any release, so they are not listed as Fixed. -->
 
-[Unreleased]: https://github.com/rostrum-audio/rostrum/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/rostrum-audio/rostrum/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/rostrum-audio/rostrum/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/rostrum-audio/rostrum/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/rostrum-audio/rostrum/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/rostrum-audio/rostrum/compare/v0.1.0...v0.2.0

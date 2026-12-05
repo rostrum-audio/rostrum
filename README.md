@@ -403,10 +403,15 @@ Flatpak OpenDeck starts the plugin outside its sandbox with `flatpak-spawn --hos
 Flathub build allows. The plugin then uses the desktop's session bus like a native install, so no
 `flatpak override` is needed. Python 3 must be installed on the host.
 
-Rostrum 0.4.0 and older bundle plugin 1.2.0, which has only Toggle mic, Panic mute, Switch scene
-and Toggle bus mute. They report any later plugin, such as the 1.6.0 a newer Rostrum installs, as
-incomplete, and Repair replaces it with 1.2.0. Later versions of Rostrum show Installed (newer) and
-leave a newer plugin alone.
+**Known issue in Rostrum 0.2.0 to 0.4.0: Repair can replace a newer OpenDeck plugin with 1.2.0.**
+These versions bundle plugin 1.2.0 and don't recognize later plugins. If Rostrum 0.5.0 or later (or
+a build from main) installed a newer plugin, they show it as incomplete under Settings →
+Integrations → OpenDeck and offer Repair. Don't click Repair there: it installs 1.2.0, which has
+only Toggle mic, Panic mute, Switch scene and Toggle bus mute, so keys set to Volume down, Volume
+up, Studio Voice or Push to talk stop working. They never do this unless you click Repair. If it
+already happened: start Rostrum 0.5.0 or later, open Settings → Integrations → OpenDeck, click
+Update, then restart OpenDeck. Rostrum 0.5.0 and later show Installed (newer) and leave a newer
+plugin alone.
 
 Manual copy fallback: copy `tools/opendeck/dev.getrostrum.Rostrum.sdPlugin` into the plugins
 folder shown by OpenDeck settings: **Open config directory**, then `plugins`. Flatpak OpenDeck
