@@ -7,21 +7,28 @@ in the release notes. Each release's page has its notes and downloads:
 
 ## [Unreleased]
 
-<!-- TODO: check. main has 38 commits since v0.4.0 (git log v0.4.0..main), including OpenDeck
-     volume keys, Java app names and Rostrum Chat Mic. Add their entries here before the next
-     release. -->
-
 ### Added
 
-- D-Bus signals `BusLevelsChanged` and `BusChatChanged` send the rows of `ListBusLevels` and
-  `ListBusChat` when one changes, at most once every 50 ms each, so motor faders and key lights
-  can follow Rostrum without polling.
+- Tick **Voice chat** on a playback bus so Discord and games hear that bus through
+  **Rostrum Chat Mic** (your filtered mic plus those clips). The bus gets a Voice chat fader and
+  mute; Mute Mic silences your voice but not the clips; Panic mute silences both.
+- Java apps are identified by the program they run (including Flatpak host processes), so
+  RuneLite inside Bolt goes on Game instead of a generic Java name.
+- OpenDeck plugin actions: Volume down and Volume up (with Side and Step; repeat while held),
+  Studio Voice, and Push to talk. Toggle bus mute can take a bus off the stream or off your
+  headphones only. Every action except Push to talk works inside an OpenDeck Multi Action.
+- D-Bus and the command line can step one mix, read both Headphones and Stream levels, take a bus
+  off one side, list voice-chat rows, and report whether Chat Mic is active
+  (`StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `ListBusChat`, `PerMixLevels`, `ChatMic`).
+- D-Bus signals `BusLevelsChanged` and `BusChatChanged` send those list rows when one changes, at
+  most once every 50 ms each, so motor faders and key lights can follow Rostrum without polling.
 - OpenDeck plugin 1.6.0 follows those signals, so volume and bus keys show a level or mute
   changed elsewhere straight away instead of within a second. With an older Rostrum it reads the
   lists every second, as before.
 - D-Bus property `MicDeviceMuted` is true while the mic Rostrum captures is muted outside
   Rostrum, in another mixer or with the desktop's mic-mute key, so a mute light can show that the
   stream does not hear the mic. `MicMuted` stays Rostrum's own mute.
+- A control API reference (`docs/api.md`) and this changelog.
 
 ### Fixed
 
@@ -41,6 +48,11 @@ in the release notes. Each release's page has its notes and downloads:
   outside unmute of Rostrum Mic right after muting it could leave the mic on stream.
 - The same for Studio Voice controls: a change made elsewhere within a second of Rostrum's own
   write is put back when that second is up.
+- Bluetooth headphones and mics are remembered across reconnects, with clearer A2DP recovery.
+- Check now works again after an update is ready.
+- Removing a PipeWire link no longer deletes the wrong object when PipeWire has already reused
+  that registry ID.
+- Studio Voice's primary value labels update while you drag the controls.
 
 ## [0.4.0] - 2026-11-19
 
