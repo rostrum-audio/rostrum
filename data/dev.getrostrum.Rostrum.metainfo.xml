@@ -97,6 +97,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.5.0" date="2026-12-04">
+      <description>
+        <p>Discord and games can hear bus clips through Chat Mic, OpenDeck gains volume keys, Studio Voice, push to talk and Multi Actions, and the mix can be followed over D-Bus without polling. Quits that hang end after five seconds, and a mute on the mic outside Rostrum shows up for mute lights.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-11-19">
       <description>
         <p>Each playback bus now has Headphones and Stream levels, linked so existing scenes sound the same, and Rostrum now needs PipeWire 1.4 or newer. Studio Voice no longer crackles in the headphones (it now adds 20 ms of delay instead of 10) and starts properly on PipeWire 1.4 instead of falling back to an unfiltered mic.</p>
