@@ -73,6 +73,11 @@ class WorkflowTests(unittest.TestCase):
         job = self.publish_job()
         self.assertLess(job.index('actions/checkout'), job.index('actions/download-artifact'))
 
+    def test_update_feed_uses_new_york_date(self):
+        text = WORKFLOW.read_text()
+        self.assertIn('TZ=America/New_York date +%F', text)
+        self.assertIn('--date "$feed_date"', text)
+
 
 if __name__ == '__main__':
     unittest.main()
