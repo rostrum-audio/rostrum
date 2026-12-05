@@ -122,7 +122,7 @@ jobs:
           if grep -E 'qrc:/.*\.qml:[0-9]+.*(Error|error|is not a type|is not installed|not found)' app.log; then
             exit 1
           fi
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: app-offscreen
@@ -160,7 +160,7 @@ jobs:
         # Same 60-second deadline, screenshot and QML-error gates; no retries.
         # Passive pre-timeout /proc evidence avoids ptrace changing launch timing.
         run: python3 -B tools/ci/offscreen.py ./build/src/app/rostrum fedora-offscreen
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: app-offscreen-fedora
@@ -204,7 +204,7 @@ jobs:
           if grep -E 'qrc:/.*\.qml:[0-9]+.*(Error|error|is not a type|is not installed|not found)' app.log; then
             exit 1
           fi
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: app-offscreen-arch

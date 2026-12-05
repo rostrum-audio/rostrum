@@ -154,7 +154,7 @@ jobs:
       # downloads require authentication; this is not a confidential secret store.
       - name: Retain exact-build unstripped executable
         if: steps.sentry.outputs.upload != 'true'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: rostrum-${{ steps.version.outputs.source_commit }}-unstripped
           path: ${{ runner.temp }}/rostrum-symbols/
@@ -165,11 +165,14 @@ jobs:
         run: |
           repo="https://github.com/${GITHUB_REPOSITORY}"
           tag="${TAG:-v${{ steps.version.outputs.version }}}"
+          # Match metainfo / changelog dates: New York calendar day, not the runner's UTC date.
+          feed_date="$(TZ=America/New_York date +%F)"
           python3 tools/appimage/make-feed.py \
             --version "${{ steps.version.outputs.version }}" \
             --page "$repo/releases/tag/$tag" \
             --download-base "$repo/releases/download/$tag" \
             --notes-file notes.txt \
+            --date "$feed_date" \
             dist/Rostrum-*-x86_64.AppImage > dist/latest.json
           cat dist/latest.json
       - name: Write checksums
@@ -177,11 +180,11 @@ jobs:
           cd dist
           sha256sum Rostrum-*.AppImage > SHA256SUMS
           cat SHA256SUMS
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: rostrum-${{ steps.version.outputs.version }}-appimage
           path: dist/
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: rostrum-release-notes
           path: notes.txt
@@ -206,7 +209,7 @@ jobs:
             echo 'Runtime validation must not have development or system Qt packages' >&2
             exit 1
           fi
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: rostrum-${{ needs.appimage.outputs.version }}-appimage
           path: dist
@@ -216,7 +219,7 @@ jobs:
           chmod +x dist/Rostrum-*.AppImage
           python3 -B tools/appimage/validate-runtime.py \
             dist/Rostrum-${{ needs.appimage.outputs.version }}-x86_64.AppImage --reports runtime-check --x11
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rostrum-runtime-check
@@ -235,11 +238,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: tools/release
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: rostrum-${{ needs.appimage.outputs.version }}-appimage
           path: dist
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: rostrum-release-notes
           path: .
@@ -259,7 +262,7 @@ jobs:
           echo "make_latest for $VERSION: $latest"
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
       - name: Publish the GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
           name: Rostrum ${{ needs.appimage.outputs.version }}
