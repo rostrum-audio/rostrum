@@ -12,6 +12,7 @@
   <img alt="Audio: PipeWire" src="https://img.shields.io/badge/audio-PipeWire-22D3B6">
   <img alt="UI: Qt 6 and Kirigami" src="https://img.shields.io/badge/UI-Qt%206%20%2B%20Kirigami-7B61FF">
   <a href="https://getrostrum.dev"><img alt="Website: getrostrum.dev" src="https://img.shields.io/badge/web-getrostrum.dev-FF4F5E"></a>
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
 </p>
 
 > *A stream mix console for Linux, not a patchbay.*
