@@ -919,7 +919,7 @@ msgstr ""
 #: src/app/MicFilters.cpp:30
 #, kde-format
 msgid ""
-"Reduces fans, keyboards, traffic and room noise while you talk. Adds 20 ms "
+"Reduces fans, keyboards, traffic and room noise while you talk. Adds 40 ms "
 "of delay."
 msgstr ""
 
@@ -4652,7 +4652,7 @@ msgstr ""
 #, kde-format
 msgid ""
 "Running inside PipeWire, so it keeps working while Rostrum is closed. Adds "
-"about 20 ms of delay while noise removal is on."
+"about 40 ms of delay while noise removal is on."
 msgstr ""
 
 #: src/app/qml/MicFiltersPage.qml:66

@@ -493,14 +493,58 @@ private Q_SLOTS:
             QCOMPARE(quietOut[i], quiet[i - 72]);
     }
 
+    void denoiseWetAndDryHaveTheSameDelay()
+    {
+#ifndef ROSTRUM_DSP_DENOISE
+        QSKIP("built without RNNoise");
+#else
+        // Broadband input gives a distinct correlation peak even after suppression.
+        const auto in = noise(0.25f, 0.5);
+        for (float strength : { 0.0f, 0.8f, 1.0f }) {
+            Host host("rostrum_denoise", kRate, { { "Strength", strength } });
+            const auto out = host.process(in, 256);
+            double best = 0;
+            int delay = 0;
+            for (int lag = 480; lag <= 2400; lag += 480) {
+                double correlation = 0;
+                for (size_t i = 4800; i < out.size(); i++)
+                    correlation += double(out[i]) * in[i - lag];
+                if (correlation > best) {
+                    best = correlation;
+                    delay = lag;
+                }
+            }
+            QCOMPARE(delay, int(host.get("latency")));
+        }
+#endif
+    }
+
+    void denoiseResumesWithoutReplayingAudioFromBeforeBypass()
+    {
+#ifndef ROSTRUM_DSP_DENOISE
+        QSKIP("built without RNNoise");
+#else
+        Host host("rostrum_denoise");
+        host.process(sine(223, 0.5f, 0.5));
+        host.set("Enabled", 0);
+        host.process(sine(223, 0.5f, 0.1));
+        host.process(std::vector<float>(4800, 0.0f));
+        host.set("Enabled", 1);
+        const size_t latency = size_t(host.get("latency"));
+        const auto out = host.process(noise(0.2f, 0.1), 256);
+        for (size_t i = 0; i < latency; i++)
+            QCOMPARE(out[i], 0.0f);
+#endif
+    }
+
     void denoiseSuppressesNoise()
     {
 #ifndef ROSTRUM_DSP_DENOISE
         QSKIP("built without RNNoise");
 #else
         Host denoise("rostrum_denoise");
-        // One frame RNNoise needs, one the worker thread has to finish it.
-        QCOMPARE(denoise.get("latency"), 960.0f);
+        // Older system RNNoise has one less frame of lookahead.
+        QVERIFY(denoise.get("latency") == 1920 || denoise.get("latency") == 1440);
         QCOMPARE(denoise.get("Active"), 1.0f);
         const auto hiss = noise(0.03f, 3.0);
         const double reduction = rmsDb(hiss, 2.0) - rmsDb(denoise.process(hiss), 2.0);
@@ -523,10 +567,12 @@ private Q_SLOTS:
         qputenv("ROSTRUM_DSP_TEST_DENOISE_STALL", "200:1");
         const auto hiss = noise(0.03f, 1.0);
         std::vector<float> out;
+        size_t latency = 0;
         std::chrono::steady_clock::duration took{};
         {
             Host denoise("rostrum_denoise");
             QVERIFY(denoise.valid());
+            latency = size_t(denoise.get("latency"));
             const auto started = std::chrono::steady_clock::now();
             out = denoise.process(hiss, 512);
             took = std::chrono::steady_clock::now() - started;
@@ -537,7 +583,7 @@ private Q_SLOTS:
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(took).count();
         QVERIFY2(ms < 150, qPrintable(QStringLiteral("run() took %1 ms for one second of audio").arg(ms)));
         for (size_t i = 0; i < hiss.size(); i++) {
-            const float expected = i < 960 ? 0.0f : hiss[i - 960];
+            const float expected = i < latency ? 0.0f : hiss[i - latency];
             if (out[i] != expected)
                 QFAIL(qPrintable(QStringLiteral("sample %1 is not the dry input").arg(i)));
         }

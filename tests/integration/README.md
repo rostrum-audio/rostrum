@@ -361,7 +361,7 @@ A timer drives the private graph, so a stall there only delays the cycle; it
 does not drop audio the way a USB headset's clock does. That is why the test
 measures how long `rostrum.micfx` holds the thread rather than listening for
 gaps. `tst_dsp` covers the plugin itself: a stalled worker never holds up
-`run()` and its frames go out dry, exactly 960 samples late, and at real-time
+`run()` and its frames go out dry, at the reported latency (1920 samples with bundled RNNoise), and at real-time
 pace the worker keeps up at 256, 512 and 2048-sample blocks.
 
 ## Sounds in voice chat

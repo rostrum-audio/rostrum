@@ -451,8 +451,9 @@ refuses one with any other dependency. A bundled build installs RNNoise's licenc
 `share/licenses/rostrum/RNNoise-COPYING`.
 
 RNNoise works on 10 ms frames at 48 kHz and runs on a worker thread ([Graph cycle](#graph-cycle)),
-so noise removal adds 20 ms: one frame to collect the audio and one for the worker to finish it.
-The dry path is delayed to match. At any other graph rate it passes audio through. The other
+with one frame to collect the audio and one for the worker to finish it. The bundled model
+delays its output by two more frames, making 40 ms in total (30 ms with system RNNoise 0.1).
+The dry signal, including bypass and late frames, is delayed to match. At any other graph rate it passes audio through. The other
 modules work at any rate.
 
 Rostrum looks for the plugin in `ROSTRUM_DSP_PLUGIN`, then the build tree (a binary run from the

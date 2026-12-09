@@ -5,7 +5,7 @@
  * included. On a busy desktop one RNNoise frame can take several milliseconds (its model is
  * about 1 MB and falls out of the CPU cache), and a cycle that waited for it made every device
  * crackle. run() hands each finished frame to the worker and plays out the frame before it, so
- * the plugin reports two frames of latency and the dry path stays aligned with it. At cycles of
+ * the dry path includes both this queue delay and RNNoise's internal delay. At cycles of
  * up to 512 samples every frame is queued at least one cycle before it is played. A frame the
  * worker has not finished by then goes out without noise removal, and the worker logs how many
  * did, at most once every 10 s. Where a frame is due in the same run() call that queued it
@@ -33,7 +33,13 @@
 enum { P_IN, P_OUT, P_ENABLED, P_STRENGTH, P_VOICE_THRESHOLD, P_VOICE, P_ACTIVE, P_LATENCY, P_COUNT };
 
 #define FRAME 480
-#define LATENCY_FRAMES 2
+#define QUEUE_FRAMES 2
+#ifdef ROSTRUM_RNNOISE_LEGACY
+#define MODEL_FRAMES 1 /* RNNoise 0.1: overlap-add synthesis */
+#else
+#define MODEL_FRAMES 2 /* RNNoise 0.2: overlap-add and one frame of lookahead */
+#endif
+#define LATENCY_FRAMES (QUEUE_FRAMES + MODEL_FRAMES)
 #define HISTORY (LATENCY_FRAMES + 1)
 #define SLOTS 16
 #define RNNOISE_RATE 48000
@@ -54,6 +60,7 @@ typedef struct {
     float input[FRAME];
     float wet[FRAME];  /* written by the worker */
     float voice;
+    int aligned;
 } Slot;
 
 typedef struct {
@@ -61,6 +68,8 @@ typedef struct {
     float rate;
     int active;
     DenoiseState *state;
+    uint64_t next_model_frame;
+    unsigned contiguous_frames;
 
     /* Used by run() only. */
     float history[HISTORY][FRAME]; /* input frames; the oldest is played out as the dry path */
@@ -115,6 +124,15 @@ static void denoise_slot(Denoise *dn, Slot *s)
     float scratch[FRAME];
     for (unsigned i = 0; i < FRAME; i++)
         scratch[i] = s->input[i] * PCM_SCALE;
+    /* After a skipped input, RNNoise still holds older audio. Play dry until
+     * its output window contains only consecutive frames again. */
+    const uint64_t f = atomic_load_explicit(&s->frame, memory_order_relaxed);
+    if (f != dn->next_model_frame)
+        dn->contiguous_frames = 0;
+    s->aligned = dn->contiguous_frames >= MODEL_FRAMES;
+    if (!s->aligned)
+        dn->contiguous_frames++;
+    dn->next_model_frame = f + 1;
     const float voice = rnnoise_process_frame(dn->state, s->wet, scratch);
     for (unsigned i = 0; i < FRAME; i++)
         s->wet[i] = s->wet[i] / PCM_SCALE;
@@ -285,6 +303,8 @@ static void activate(LADSPA_Handle handle)
     Denoise *dn = (Denoise *)handle;
     if (dn->state && quiesce(dn)) {
         rnnoise_init(dn->state, NULL);
+        dn->contiguous_frames = 0;
+        dn->next_model_frame = 0;
         for (unsigned i = 0; i < SLOTS; i++)
             atomic_store(&dn->slots[i].state, SLOT_FREE);
     }
@@ -336,9 +356,10 @@ static void queue_frame(Denoise *dn, int enabled)
 /* Called at the first sample of an output frame: picks up its denoised audio. */
 static void play_frame(Denoise *dn, float threshold)
 {
-    if (dn->frame >= LATENCY_FRAMES) {
-        const uint64_t f = dn->frame - LATENCY_FRAMES;
-        dn->dry = dn->history[f % HISTORY];
+    if (dn->frame >= LATENCY_FRAMES)
+        dn->dry = dn->history[(dn->frame - LATENCY_FRAMES) % HISTORY];
+    if (dn->frame >= QUEUE_FRAMES) {
+        const uint64_t f = dn->frame - QUEUE_FRAMES;
         int ready = 0;
         if (dn->kind[f & 3] == FRAME_PASS) {
             memcpy(dn->wet, dn->dry, sizeof(dn->wet));
@@ -352,7 +373,7 @@ static void play_frame(Denoise *dn, float threshold)
                     pause_briefly(50000L);
             }
             if (state == SLOT_DONE) {
-                memcpy(dn->wet, s->wet, sizeof(dn->wet));
+                memcpy(dn->wet, s->aligned ? s->wet : dn->dry, sizeof(dn->wet));
                 dn->voice = s->voice;
                 ready = 1;
             } else {

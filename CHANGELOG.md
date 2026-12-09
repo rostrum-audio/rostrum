@@ -7,6 +7,11 @@ in the release notes. Each release's page has its notes and downloads:
 
 ## [Unreleased]
 
+### Fixed
+
+- Studio Voice keeps the original and noise-reduced voice in time when Strength is below
+  100%. Noise removal adds 40 ms of delay.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
