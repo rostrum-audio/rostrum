@@ -49,7 +49,9 @@ exits.
 goes to 1.5 (`mic=150%`).
 
 Options run in this order: `--scene`, the mic option, each `--set-volume` in the order given, each
-`--action` in the order given, then the lists. The first refusal stops the rest.
+`--action` in the order given, then the lists. The first refusal stops the rest — including when
+those controls are applied at cold start (Rostrum starting with the flags), so a bad `--scene` does
+not keep applying a following `--set-volume`.
 
 `--list-buses` prints the Stream master, the Headphones master, the mic, then the playback buses of
 the live scene. For a playback bus the level is its Stream level. `--list-actions` names are

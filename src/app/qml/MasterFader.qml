@@ -105,6 +105,7 @@ QQC2.Control {
             opacity: master.muted ? 0.45 : 1
             focusPolicy: Qt.StrongFocus
             Accessible.name: i18nc("@label accessible", "%1 volume", master.label)
+            Accessible.description: Mixer.formatDb(master.value)
             onMoved: master.edited(value)
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_PageUp) {

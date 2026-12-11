@@ -151,7 +151,9 @@ QQC2.Control {
                 color: Kirigami.Theme.positiveTextColor
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 4
                 elide: Text.ElideRight
-                QQC2.ToolTip.text: i18nc("@info:tooltip", "Apps that record your mic get your voice plus the sounds you send to voice chat")
+                Accessible.name: i18nc("@info:status accessible", "Chat Mic")
+                Accessible.description: i18nc("@info:tooltip", "Apps that record your mic get your voice plus the sounds you send to voice chat")
+                QQC2.ToolTip.text: Accessible.description
                 QQC2.ToolTip.visible: chatMicHover.hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 HoverHandler {
@@ -244,6 +246,7 @@ QQC2.Control {
                 dimmed: strip.muted || strip.dimmed
                 stripKeys: false
                 accessibleName: i18nc("@label accessible", "%1 gain", strip.name)
+                accessibleDescription: Mixer.formatDb(strip.volume)
                 onEdited: v => Mixer.setVolume(strip.busId, v)
                 onMuteRequested: Mixer.toggleMuted(strip.busId)
                 Keys.onMenuPressed: contextMenu.popup(fader, 0, 0)

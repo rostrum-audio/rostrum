@@ -1001,7 +1001,7 @@ call, and a short sound clip.
 
 ## Smoke test log
 
-Kubuntu 26.04, Plasma 6.6 Wayland, PipeWire 1.6.2, WirePlumber 0.5.13, build 0.1.0. The checks
+Kubuntu 26.04, Plasma 6.6 Wayland, PipeWire 1.6.2, WirePlumber 0.5.13, build 0.5.0. The checks
 were scripted so that no test window, tray icon, shortcut or tone reached the real desktop: a
 private D-Bus session, a temp `XDG_CONFIG_HOME`, and either a private Xvfb display, a headless
 nested KWin with a fake tray host, or offscreen rendering. Fake devices were null sinks.
@@ -1022,7 +1022,7 @@ nested KWin with a fake tray host, or offscreen rendering. Fake devices were nul
 | Existing settings with `wizard_done = true` and no `setup_version` (0.1.0) | The one-time Crash Reports and Updates dialog opens over the Mixer, with no binding loops |
 | Sentry build, `kill -SEGV` on a test instance (no PipeWire, private D-Bus, temp config), local server as the DSN | Send: one 3.5 KB envelope posted at the next start, file deleted; no user name, path, installation ID, registers, timestamp or device name; only the 4 libraries in the stack listed. Ask: report kept (0600), nothing posted. Never: nothing captured, no sentry folder |
 | `official` preset build, same crash, sent to the real Sentry project | Sentry accepted the report (2xx) at the next start; the local file deleted; the stored event has no IP address and no location |
-| Update feed 0.2.0 from a local server, as an AppImage | Download checked against SHA-256, AppImage replaced with mode 755, Restart Now offered; no cookies sent; `User-Agent: Rostrum/0.1.0` |
+| Update feed 0.2.0 from a local server, as an AppImage | Download checked against SHA-256, AppImage replaced with mode 755, Restart Now offered; no cookies sent; `User-Agent: Rostrum/0.5.0` |
 | Same, with a wrong checksum | Refused; the old AppImage kept; no `.part` file left |
 | Fake obs-websocket server (`tst_obs`): stream, record and pause events, program scene changes, scene list changes, OBS going away | Live status follows each event and starts the LIVE clock from OBS's duration; nothing is left when OBS goes away; scene mapping ignores unknown targets; go-live problems found for a muted mic, a silent stream mix (solo included) and missing captures |
 | LIVE and REC badges, go-live banner, OBS scene map, setup's OBS step and the setup version 1 → 3 and 2 → 3 dialogs, rendered offscreen with stand-in data | No QML warnings, no overlap |

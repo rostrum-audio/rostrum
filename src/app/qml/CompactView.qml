@@ -108,6 +108,7 @@ QQC2.Pane {
                 opacity: slimRow.muted ? 0.45 : 1
                 focusPolicy: Qt.StrongFocus
                 Accessible.name: i18nc("@label accessible", "%1 volume", slimRow.label)
+                Accessible.description: Mixer.formatDb(slimRow.value)
                 onMoved: slimRow.edited(value)
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_M) {

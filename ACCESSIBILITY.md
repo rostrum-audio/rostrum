@@ -22,11 +22,12 @@ This page says what works today, what does not yet, and how to tell us about a p
 
 Custom controls set an accessible name and, where Qt cannot work it out, a role:
 
-- **Faders** are announced with their bus, for example "Game volume" or "Mic gain". Master faders
-  ("Headphones volume", "Stream volume") and per-app volume sliders on the Apps page work the same
-  way.
+- **Faders** are announced with their bus, for example "Game headphones" or "Mic gain", and their
+  description gives the level in dB (the same string as the readout). Master faders ("Headphones
+  volume", "Stream volume") and per-app volume sliders on the Apps page work the same way.
 - **Mute and solo** buttons are named per bus ("Game mute", "Game solo") and report whether they
-  are on. The sidetone switch and its volume are named too.
+  are on. The sidetone switch and its volume are named too. When Chat Mic is in use, the Mic strip
+  shows a "Chat Mic" status with a description of what apps hear.
 - **Destinations** are a named group ("Game destination") of radio buttons for Headphones, Stream
   and Both. Each playback strip also has a "Voice chat" checkbox, named per bus ("Game: Voice chat"),
   and, once it is on, a "Game voice chat" fader and a "Game: Mute sounds in voice chat" button.
@@ -77,6 +78,7 @@ Hotkeys still accept Tab and Backspace (`HotkeyList.qml`).
 | Bus fader | Page Up / Page Down | Level up or down 10 % |
 | Bus fader | M / S | Mute / solo |
 | Bus fader | 1 / 2 / 3 | Send to Headphones / Stream / Both |
+| Mic gain fader | M only | Mute (no solo or destination; S / 1 / 2 / 3 are omitted) |
 | Bus fader | F2 | Rename the bus |
 | Bus fader | Menu key | Open the bus's context menu |
 | FX button (Mic strip) | Menu key | Open the Studio Voice page |
