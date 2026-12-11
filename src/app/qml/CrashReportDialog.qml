@@ -71,9 +71,9 @@ Kirigami.Dialog {
             text: dialog.example
                   ? i18n("This is the whole report, built from this computer with a made-up crash. Folder paths, names and IDs are removed before anything is sent. The memory addresses change every time Rostrum starts, so they say nothing about you.")
                   : CrashReports.pendingCount > 1
-                    ? i18n("Rostrum crashed %1 times recently, most recently on %2. Your mix kept playing. Sending the reports helps fix the problem. They contain no personal information.",
+                    ? i18n("Rostrum crashed %1 times recently, most recently on %2. Your mix kept playing. Sending the reports helps fix the problem. Names, paths and installation IDs are stripped before send.",
                            CrashReports.pendingCount, CrashReports.lastCrashDate)
-                    : i18n("Rostrum crashed on %1. Your mix kept playing. Sending the report helps fix the problem. It contains no personal information.",
+                    : i18n("Rostrum crashed on %1. Your mix kept playing. Sending the report helps fix the problem. Names, paths and installation IDs are stripped before send.",
                            CrashReports.lastCrashDate)
         }
 

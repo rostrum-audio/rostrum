@@ -15,9 +15,13 @@ in the release notes. Each release's page has its notes and downloads:
   Replace/Cancel prompt.
 - Mixer faders expose their dB level to accessibility; the Chat Mic status label has a name and
   description.
+- Crash-report wording matches what is sent: names, paths and installation IDs are stripped;
+  absolute “no personal data / no IDs” claims are gone.
 
 ### Fixed
 
+- AppImage update downloads include every received byte in the SHA-256 check, so a multi-chunk
+  reply cannot fail the checksum when the file is intact.
 - Turning Always off still keeps an app on its bus when the Apps row key differs from the stream
   identity (for example a Name rule on WEBRTC VoiceEngine for Discord).
 - Studio Voice keeps the original and noise-reduced voice in time when Strength is below
@@ -53,9 +57,10 @@ in the release notes. Each release's page has its notes and downloads:
 - OpenDeck plugin actions: Volume down and Volume up (with Side and Step; repeat while held),
   Studio Voice, and Push to talk. Toggle bus mute can take a bus off the stream or off your
   headphones only. Every action except Push to talk works inside an OpenDeck Multi Action.
-- D-Bus and the command line can step one mix, read both Headphones and Stream levels, take a bus
-  off one side, list voice-chat rows, and report whether Chat Mic is active
-  (`StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `ListBusChat`, `PerMixLevels`, `ChatMic`).
+- D-Bus can step one mix, read both Headphones and Stream levels, take a bus off one side, list
+  voice-chat rows, and report whether Chat Mic is active (`StepBusVolume`, `ToggleBusInMix`,
+  `ListBusLevels`, `ListBusChat`, `PerMixLevels`, `ChatMic`). The command line keeps the earlier
+  subset (`--set-volume`, `--list-buses`, and the other options already listed in `docs/api.md`).
 - D-Bus signals `BusLevelsChanged` and `BusChatChanged` send those list rows when one changes, at
   most once every 50 ms each, so motor faders and key lights can follow Rostrum without polling.
 - OpenDeck plugin 1.6.0 follows those signals, so volume and bus keys show a level or mute

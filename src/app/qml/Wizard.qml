@@ -35,7 +35,7 @@ QQC2.Pane {
         CrashReports.available
             ? { id: "privacy", title: i18nc("@title wizard step", "Privacy and Updates"),
                 heading: i18nc("@title", "Privacy and updates"),
-                lead: i18n("Help fix crashes and stay up to date. Nothing personal is ever collected.") }
+                lead: i18n("Help fix crashes and stay up to date. Reports hold crash location and software versions only.") }
             : { id: "privacy", title: i18nc("@title wizard step", "Updates"),
                 heading: i18nc("@title", "Updates"),
                 lead: i18n("Stay up to date. Nothing about you is sent.") },

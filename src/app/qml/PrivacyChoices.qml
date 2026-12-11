@@ -73,13 +73,13 @@ ColumnLayout {
 
                 QQC2.Label {
                     Layout.fillWidth: true
-                    text: i18nc("@title", "No personal information, ever")
+                    text: i18nc("@title", "Crash details, not your files")
                     font.weight: Font.DemiBold
                     wrapMode: Text.WordWrap
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
-                    text: i18n("A report holds only what is needed to find the bug, and goes to Sentry, a crash reporting service. There is no account and no ID that links reports to you or to each other.")
+                    text: i18n("A report holds only what is needed to find the bug, and goes to Sentry, a crash reporting service. There is no account. Names, paths and installation IDs are stripped before send.")
                     wrapMode: Text.WordWrap
                     opacity: 0.85
                 }
