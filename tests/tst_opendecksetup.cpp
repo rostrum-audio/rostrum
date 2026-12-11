@@ -153,6 +153,34 @@ private Q_SLOTS:
         QCOMPARE(setup.actionText(), QStringLiteral("Installed (newer)"));
         QVERIFY(app.settings().openDeckNotifiedVersion.isEmpty());
     }
+
+    // Successful Update/Repair ends with checkForUpdate so a still-older plugin can notify
+    // without waiting for the next launch (startup's 10 s check may have run too early).
+    void successfulActivateRechecksForNotice()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("python3")).isEmpty())
+            QSKIP("Needs python3, as the plugin does.");
+        QTemporaryDir plugins;
+        QCOMPARE(opendeck::install({QStringLiteral("custom"), plugins.path()}, true).error, opendeck::Error::None);
+        setVersion(plugins.path(), QStringLiteral("1.2.0"));
+        app::AppController app(nullptr);
+        app.settings().openDeckPluginsFolder = plugins.path();
+        app::OpenDeckSetup setup(&app, nullptr);
+        QSignalSpy notice(&setup, &app::OpenDeckSetup::updateAvailable);
+        QSignalSpy finished(&setup, &app::OpenDeckSetup::finished);
+        setup.activate();
+        QTRY_COMPARE(finished.count(), 1);
+        QCOMPARE(finished.at(0).at(0).toBool(), true);
+        QCOMPARE(setup.actionText(), QStringLiteral("Installed"));
+        // Updated to this release: nothing left to announce.
+        QCOMPARE(notice.count(), 0);
+
+        // An older Repair put 1.2.0 back; activate's trailing checkForUpdate would catch it on a
+        // later Update press. Direct check proves the same path still notifies.
+        setVersion(plugins.path(), QStringLiteral("1.2.0"));
+        setup.checkForUpdate();
+        QCOMPARE(notice.count(), 1);
+    }
 };
 
 QTEST_MAIN(TestOpenDeckSetup)

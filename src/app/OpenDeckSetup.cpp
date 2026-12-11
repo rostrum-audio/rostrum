@@ -245,7 +245,14 @@ void OpenDeckSetup::activate()
         }
         m_busy = false;
         refresh();
-        Q_EMIT finished(result.error == opendeck::Error::None, m_feedback);
+        const bool ok = result.error == opendeck::Error::None;
+        Q_EMIT finished(ok, m_feedback);
+        // Install/Repair/Update may resolve a target that was not ready at the 10 s startup check
+        // (folder chosen, OpenDeck opened). Re-run so a still-older plugin can notify without a
+        // restart; Matches after a successful update is a no-op.
+        if (ok) {
+            checkForUpdate();
+        }
     });
 }
 } // namespace rostrum::app

@@ -12,7 +12,7 @@ struct Query
     QString method;
     QJsonObject data;
     std::function<bool(const QJsonObject &)> accept;
-    // Nested/group scene lists: keep the partial snapshot (known=false) like readiness, instead of
+    // Nested group/scene lists: keep the partial snapshot (known=false) like readiness, instead of
     // aborting the whole fetch on a refused or malformed list.
     bool soft = false;
 };
@@ -27,7 +27,7 @@ struct Fetch
 };
 
 void fetchNext(const std::shared_ptr<Fetch> &f);
-void queueScene(const std::shared_ptr<Fetch> &f, const QString &name, bool group)
+void queueScene(const std::shared_ptr<Fetch> &f, const QString &name, bool group, bool soft)
 {
     if (f->queued.contains(name))
         return;
@@ -47,13 +47,22 @@ void queueScene(const std::shared_ptr<Fetch> &f, const QString &name, bool group
                                     !item.value(QLatin1String("sceneItemEnabled")).isBool() ||
                                     !item.value(QLatin1String("sceneItemId")).isDouble())
                                     return false;
-                                if (item.value(QLatin1String("isGroup")).toBool())
-                                    queueScene(f, item.value(QLatin1String("sourceName")).toString(), true);
+                                if (!item.value(QLatin1String("sceneItemEnabled")).toBool())
+                                    continue;
+                                const QString child = item.value(QLatin1String("sourceName")).toString();
+                                const bool isGroup = item.value(QLatin1String("isGroup")).toBool();
+                                const bool isScene = item.value(QLatin1String("sourceType")).toString() ==
+                                                     QLatin1String("OBS_SOURCE_TYPE_SCENE");
+                                // Groups and nested scenes, as readiness expandProgramItems does.
+                                if (isGroup)
+                                    queueScene(f, child, true, true);
+                                else if (isScene)
+                                    queueScene(f, child, false, true);
                             }
                             f->snapshot.sceneItems.insert(name, items);
                             return true;
                         },
-                        /*soft=*/group};
+                        soft};
 }
 
 void fetchNext(const std::shared_ptr<Fetch> &f)
@@ -281,7 +290,7 @@ void fetchRecordingSnapshot(Client *client,
                                         return true;
                                     }};
             for (const auto &scene : state.scenes)
-                queueScene(f, scene, false);
+                queueScene(f, scene, false, false);
             fetchNext(f);
         },
         true);
@@ -300,4 +309,5 @@ void applyRecordingChanges(Client *client, const RecordingSnapshot &scope,
     run->done = std::move(done);
     runNext(run);
 }
+
 } // namespace rostrum::obs

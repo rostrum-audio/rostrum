@@ -406,22 +406,30 @@ void Hotkeys::onPortalResponse(uint response, const QVariantMap &results)
     }
 
     if (step == PortalStep::Binding) {
-        QSet<QString> bound;
+        // Portal returns bound ids and a user-facing trigger_description; it does not name the
+        // conflicting app the way KGlobalAccel does. Treat a missing/empty trigger like "already
+        // used" — the closest equivalent the portal API allows.
+        QHash<QString, QString> boundTriggers;
         if (response == 0) {
             PortalShortcuts list;
             results.value(QStringLiteral("shortcuts")).value<QDBusArgument>() >> list;
             for (const auto &s : std::as_const(list)) {
-                bound.insert(s.id);
+                boundTriggers.insert(s.id, s.options.value(QStringLiteral("trigger_description")).toString());
             }
         }
         for (auto it = m_bindings.cbegin(); it != m_bindings.cend(); ++it) {
-            const bool ok = bound.contains(it.key()) && !it.value().isEmpty();
-            setStatus(
-                it.key(), ok,
-                ok || it.value().isEmpty()
-                    ? QString()
-                    : i18n(
-                          "The desktop did not bind this shortcut. It works only while Rostrum is focused."));
+            if (it.value().isEmpty()) {
+                setStatus(it.key(), false, {});
+                continue;
+            }
+            const auto bound = boundTriggers.constFind(it.key());
+            if (bound != boundTriggers.cend() && !bound->isEmpty()) {
+                setStatus(it.key(), true, {});
+                continue;
+            }
+            setStatus(it.key(), false,
+                      i18n("The desktop already uses this shortcut, or refused it. It works only while "
+                           "Rostrum is focused."));
         }
         Q_EMIT statusChanged();
         if (m_portalRebind) {
