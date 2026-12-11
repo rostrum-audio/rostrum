@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rostrum 0.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rostrum-audio/rostrum/issues\n"
-"POT-Creation-Date: 2026-12-10 22:10-0500\n"
+"POT-Creation-Date: 2026-12-10 22:20-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4299,19 +4299,19 @@ msgctxt "@action:button accessible"
 msgid "Cancel: keep the old shortcut for %1"
 msgstr ""
 
-#: src/app/qml/HotkeyList.qml:225
+#: src/app/qml/HotkeyList.qml:229
 #, kde-format
 msgctxt "@label accessible"
 msgid "Shortcut for %1"
 msgstr ""
 
-#: src/app/qml/HotkeyList.qml:231
+#: src/app/qml/HotkeyList.qml:235
 #, kde-format
 msgctxt "@action:button"
 msgid "Reset to default"
 msgstr ""
 
-#: src/app/qml/HotkeyList.qml:245
+#: src/app/qml/HotkeyList.qml:249
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "Reset the shortcut for %1"
@@ -5369,19 +5369,19 @@ msgid ""
 "everything back."
 msgstr ""
 
-#: src/app/qml/PeakMeter.qml:20 src/app/qml/PeakMeter.qml:34
+#: src/app/qml/PeakMeter.qml:21 src/app/qml/PeakMeter.qml:35
 #, kde-format
 msgctxt "@info meter level"
 msgid "Silent"
 msgstr ""
 
-#: src/app/qml/PeakMeter.qml:35
+#: src/app/qml/PeakMeter.qml:36
 #, kde-format
 msgctxt "@info meter level"
 msgid "Clipping"
 msgstr ""
 
-#: src/app/qml/PeakMeter.qml:36
+#: src/app/qml/PeakMeter.qml:37
 #, kde-format
 msgctxt "@info meter level in dB"
 msgid "%1 dB"

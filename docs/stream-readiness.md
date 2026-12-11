@@ -88,14 +88,18 @@ path includes its filter stage when active. Rostrum Mic is a separate OBS captur
 Mix, rather than an assumed mic link into the playback mix.
 
 OBS checks compare supported configured capture targets with uniquely identified live OBS
-capture streams and their channel links. They read mute, gain, track assignments and directly
-enabled program-scene items, including global audio sources. Headphones/default monitors,
+capture streams and their channel links. They read mute, gain, track assignments and enabled
+program-scene items (expanding groups and nested scenes), including global audio sources. Headphones/default monitors,
 direct app capture and other captures outside Rostrum's intended outputs can bypass its
 exclusions. Muted extra captures are excluded; a muted required Rostrum capture needs attention.
 
-Groups/nested scenes, unsupported source kinds and failed fields remain unverified. An
-incomplete OBS observation does not become "unmuted" or "missing capture" by default. The
-check uses read requests from the [OBS WebSocket protocol](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md).
+Enabled groups and nested scenes on the program scene are expanded (`GetGroupSceneItemList` /
+`GetSceneItemList`) into the set of sources treated as on-air; cycles are skipped. If OBS
+refuses those reads, or an item is missing required fields, the OBS capture group stays Not
+verified rather than guessing. Unsupported source kinds and failed mute/gain/track fields remain
+unverified. An incomplete OBS observation does not become "unmuted" or "missing capture" by
+default. The check uses read requests from the
+[OBS WebSocket protocol](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md).
 Read requests time out after five seconds each. Replies from an invalidated check are discarded.
 OBS changes/disconnects and closing the page invalidate the snapshot; after an explicit check,
 observations refresh while the page is open. Snapshots older than ten seconds are not accepted.
