@@ -10,6 +10,8 @@ QQC2.Slider {
     id: fader
 
     property string accessibleName
+    // Spoken level (for example Mixer.formatDb); empty keeps the name alone.
+    property string accessibleDescription
     property real resetValue: 1.0
     property bool dimmed: false
     // Solo and 1/2/3 destination shortcuts. Off on the mic gain fader, which has no solo or destination.
@@ -41,6 +43,7 @@ QQC2.Slider {
     opacity: dimmed ? 0.45 : 1
 
     Accessible.name: accessibleName
+    Accessible.description: accessibleDescription
 
     onMoved: edited(value)
 

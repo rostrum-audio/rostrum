@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import Rostrum
 
 // Headphones and Stream faders for one playback bus, plus the link between them. A third fader
 // sets how loud the bus is in voice chat; it has its own mute button and is never linked.
@@ -88,6 +89,7 @@ Item {
                     accentColor: root.accentColor
                     dimmed: !root.phonesEnabled
                     accessibleName: i18nc("@label accessible", "%1 headphones", root.busName)
+                    accessibleDescription: Mixer.formatDb(root.phonesValue)
                     onEdited: v => { if (enabled) root.phonesEdited(v) }
                     Keys.onMenuPressed: root.menuRequested()
                     Keys.onReleased: event => {
@@ -109,6 +111,7 @@ Item {
                     accentColor: root.accentColor
                     dimmed: !root.streamEnabled
                     accessibleName: i18nc("@label accessible", "%1 stream", root.busName)
+                    accessibleDescription: Mixer.formatDb(root.streamValue)
                     onEdited: v => { if (enabled) root.streamEdited(v) }
                     Keys.onMenuPressed: root.menuRequested()
                     Keys.onReleased: event => {
@@ -211,6 +214,7 @@ Item {
                 accentColor: root.accentColor
                 dimmed: !root.chatEnabled
                 accessibleName: i18nc("@label accessible", "%1 voice chat", root.busName)
+                accessibleDescription: Mixer.formatDb(root.chatValue)
                 onEdited: v => { if (enabled) root.chatMoved(v) }
                 Keys.onMenuPressed: root.menuRequested()
                 Keys.onReleased: event => {

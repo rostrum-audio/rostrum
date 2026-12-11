@@ -13,6 +13,8 @@ in the release notes. Each release's page has its notes and downloads:
   shown.
 - Hotkey capture no longer opens the desktop's global-conflict dialog on top of Rostrum's
   Replace/Cancel prompt.
+- Mixer faders expose their dB level to accessibility; the Chat Mic status label has a name and
+  description.
 
 ### Fixed
 
