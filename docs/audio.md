@@ -510,8 +510,10 @@ Discord call, `rostrum.micfx` reached 9.8 ms in a 10.7 ms cycle).
 
 So the denoise plugin runs RNNoise on a worker thread of its own, at normal priority, and `run()`
 only copies audio in and out. `run()` hands each finished frame to the worker and plays out the
-frame before it, which is where the second 10 ms of delay comes from. At cycles of up to 512
-samples every frame is handed over at least one whole cycle before it is played. A frame the
+frame from two frames earlier (the queue hop). Bundled RNNoise then adds its own two-frame model
+delay, so the dry path is delayed to match for 40 ms in total (30 ms with system RNNoise 0.1; see
+above). At cycles of up to 512 samples every frame is handed over at least one whole cycle before
+it is played. A frame the
 worker has not finished by then goes out without noise removal rather than holding up the graph,
 and the plugin writes a line like `rostrum_denoise: 3 frame(s) went out without noise removal in
 the last 10 s` to the daemon's log (`journalctl --user -u pipewire`), at most once every 10 s.

@@ -456,8 +456,9 @@ void Engine::reconcileMicFx()
 }
 
 // Sends the controls that differ from what the node reports. Another tool changing them is
-// overruled at most once per second, like volumes. A change inside that second is looked at again
-// when the second is up (recheckVolumesIn), so a quiet mixer cannot leave a wrong control in place.
+// overruled at most once per second, like volumes (same trade-off: no continuous poll; the UI and
+// D-Bus keep Rostrum's values). A change inside that second is looked at again when the second is
+// up (recheckVolumesIn), so a quiet mixer cannot leave a wrong control in place.
 void Engine::applyMicFxControls(const pw::Node &fx)
 {
     QList<QPair<QString, QVariant>> send;
