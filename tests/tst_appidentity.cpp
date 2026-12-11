@@ -26,6 +26,26 @@ private Q_SLOTS:
         QVERIFY(!id.unnamed);
     }
 
+    void chatLoopKeysBridgeDiscordWebRtcToNamedPlayback()
+    {
+        const auto capture = identify({QStringLiteral("WEBRTC VoiceEngine"), QStringLiteral("Discord"), {}, {}});
+        const auto playback = identify({QStringLiteral("Discord"), QStringLiteral("Discord"), {}, {}});
+        QCOMPARE(capture.key.toString(), QStringLiteral("binary:Discord"));
+        QCOMPARE(playback.key.toString(), QStringLiteral("name:Discord"));
+        const QStringList captureKeys = chatLoopKeys(capture);
+        QVERIFY(captureKeys.contains(QStringLiteral("binary:Discord")));
+        QVERIFY(captureKeys.contains(QStringLiteral("name:Discord")));
+        QCOMPARE(chatLoopKeys(playback), QStringList{QStringLiteral("name:Discord")});
+    }
+
+    void chatLoopKeysDoNotBridgeUnnamedBinaries()
+    {
+        const auto id = identify({QStringLiteral("ALSA plug-in [wine64-preloader]"),
+                                  QStringLiteral("wine64-preloader"), {}, {}});
+        QVERIFY(id.unnamed);
+        QCOMPARE(chatLoopKeys(id), QStringList{QStringLiteral("binary:wine64-preloader")});
+    }
+
     void genericNameWithUnknownBinaryIsUnnamed()
     {
         const auto id = identify({QStringLiteral("ALSA plug-in [wine64-preloader]"),

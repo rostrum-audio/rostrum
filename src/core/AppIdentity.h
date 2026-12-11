@@ -53,6 +53,11 @@ bool isGenericAppName(const QString &name);
 
 AppIdentity identify(const StreamProps &props);
 
+// Keys that count as the same app for Chat Mic loop detection. A capture that falls back to a
+// known binary (Discord's WEBRTC VoiceEngine → binary:Discord) also matches playback keyed by
+// that app's name (name:Discord).
+QStringList chatLoopKeys(const AppIdentity &id);
+
 // First rule that matches: name rules against application.name, then Java rules against the
 // program a Java app runs, then binary rules against application.process.binary. Returns -1 if
 // none.

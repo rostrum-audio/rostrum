@@ -4,6 +4,8 @@
 
 #include <QMap>
 #include <QObject>
+#include <QPair>
+#include <QString>
 
 #include <memory>
 
@@ -87,6 +89,8 @@ public:
     QList<uint32_t> testingVolumeRequests() const;
     // Unit tests only: the node IDs setNodeParams was asked to update while there is no daemon, in order.
     QList<uint32_t> testingParamRequests() const;
+    // Unit tests only: clearMetadata subject/key pairs while there is no daemon, in order.
+    QList<QPair<uint32_t, QString>> testingMetadataClears() const;
     // Unit tests only: the links the PipeWire thread would know of while there is no daemon, when
     // they differ from the installed graph (events graph() has not seen yet). Refuses if connected.
     void testingSetLoopLinks(const QHash<uint32_t, Link> &links);

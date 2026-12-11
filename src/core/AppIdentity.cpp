@@ -3,6 +3,7 @@
 #include "core/JavaApps.h"
 
 #include <QHash>
+#include <QStringList>
 
 namespace rostrum {
 
@@ -131,6 +132,25 @@ AppIdentity identify(const StreamProps &props)
                                                 : props.nodeName;
     id.key = {MatchKey::Name, !name.isEmpty() ? name : id.displayName};
     return id;
+}
+
+QStringList chatLoopKeys(const AppIdentity &id)
+{
+    QStringList keys;
+    if (!id.key.isValid()) {
+        return keys;
+    }
+    keys.append(id.key.toString());
+    // Known binary with a generic stream name (WEBRTC VoiceEngine, OpenAL Soft, …): playback
+    // usually keys on the pretty app name, so register that name too.
+    if (id.key.key == MatchKey::Binary && !id.unnamed && !id.displayName.isEmpty()) {
+        const AppKey asName{MatchKey::Name, id.displayName};
+        const QString nameKey = asName.toString();
+        if (!keys.contains(nameKey)) {
+            keys.append(nameKey);
+        }
+    }
+    return keys;
 }
 
 bool ruleMatches(const AppRule &rule, const StreamProps &props)
