@@ -27,7 +27,7 @@ ColumnLayout {
         i18nc("@info destination caption", "Headphones + Stream")
     ]
 
-    spacing: 3
+    spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
 
     Accessible.role: Accessible.Grouping
     Accessible.name: i18nc("@label accessible", "%1 destination", busName)
@@ -80,7 +80,7 @@ ColumnLayout {
                 contentItem: Item {
                     Row {
                         anchors.centerIn: parent
-                        spacing: 3
+                        spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
                         Kirigami.Icon {
                             visible: segment.index !== 1
                             anchors.verticalCenter: parent.verticalCenter

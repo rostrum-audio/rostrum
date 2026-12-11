@@ -17,6 +17,7 @@ Item {
     readonly property real redAt: 0.9   // −6 dB
     readonly property real thickness: Kirigami.Units.smallSpacing * 2
     readonly property real clipSize: Kirigami.Units.smallSpacing * 1.5
+    readonly property real gap: Math.max(1, Math.round(Kirigami.Units.smallSpacing / 4))
     property string spokenLevel: i18nc("@info meter level", "Silent")
 
     implicitWidth: vertical ? thickness : Kirigami.Units.gridUnit * 6
@@ -44,13 +45,13 @@ Item {
     Item {
         id: track
         x: 0
-        y: meter.vertical ? meter.clipSize + 1 : 0
-        width: meter.vertical ? meter.width : meter.width - meter.clipSize - 1
-        height: meter.vertical ? meter.height - meter.clipSize - 1 : meter.height
+        y: meter.vertical ? meter.clipSize + meter.gap : 0
+        width: meter.vertical ? meter.width : meter.width - meter.clipSize - meter.gap
+        height: meter.vertical ? meter.height - meter.clipSize - meter.gap : meter.height
 
         Rectangle {
             anchors.fill: parent
-            radius: 2
+            radius: Kirigami.Units.smallSpacing / 2
             color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
         }
 
@@ -87,7 +88,7 @@ Item {
         y: 0
         width: meter.vertical ? meter.width : meter.clipSize
         height: meter.vertical ? meter.clipSize : meter.height
-        radius: 1
+        radius: Kirigami.Units.smallSpacing / 4
         color: meter.clip ? Kirigami.Theme.negativeTextColor : Qt.alpha(Kirigami.Theme.textColor, 0.12)
     }
 }

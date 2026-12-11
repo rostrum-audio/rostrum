@@ -214,6 +214,9 @@ QQC2.Pane {
                 text: i18nc("@action:button", "Full View")
                 highlighted: true
                 onClicked: compact.fullViewRequested("")
+                QQC2.ToolTip.text: i18nc("@info:tooltip", "Solo, Voice chat and Twitch VOD are in the full Mixer.")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
 
