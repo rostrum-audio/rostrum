@@ -30,6 +30,8 @@ in the release notes. Each release's page has its notes and downloads:
   verified for the whole capture group.
 - Command-line controls applied at startup stop after the first refused option, so a bad scene
   name does not keep applying later flags.
+- OBS recording setup keeps a partial snapshot when a nested group list fails, instead of
+  aborting the whole read.
 
 ## [0.5.0] - 2026-12-04
 

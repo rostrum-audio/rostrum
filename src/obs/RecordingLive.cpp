@@ -12,6 +12,9 @@ struct Query
     QString method;
     QJsonObject data;
     std::function<bool(const QJsonObject &)> accept;
+    // Nested/group scene lists: keep the partial snapshot (known=false) like readiness, instead of
+    // aborting the whole fetch on a refused or malformed list.
+    bool soft = false;
 };
 struct Fetch
 {
@@ -19,6 +22,7 @@ struct Fetch
     RecordingSnapshot snapshot;
     QList<Query> queries;
     QSet<QString> queued;
+    bool incomplete = false;
     std::function<void(const RecordingSnapshot &, const QString &)> done;
 };
 
@@ -48,7 +52,8 @@ void queueScene(const std::shared_ptr<Fetch> &f, const QString &name, bool group
                             }
                             f->snapshot.sceneItems.insert(name, items);
                             return true;
-                        }};
+                        },
+                        /*soft=*/group};
 }
 
 void fetchNext(const std::shared_ptr<Fetch> &f)
@@ -58,7 +63,7 @@ void fetchNext(const std::shared_ptr<Fetch> &f)
         return;
     }
     if (f->queries.isEmpty()) {
-        f->snapshot.known = true;
+        f->snapshot.known = !f->incomplete;
         f->done(f->snapshot, {});
         return;
     }
@@ -66,6 +71,11 @@ void fetchNext(const std::shared_ptr<Fetch> &f)
     f->client->request(query.method, query.data,
                        [f, query](bool ok, const QJsonObject &data, const QString &error) {
                            if (!ok || !query.accept(data)) {
+                               if (query.soft) {
+                                   f->incomplete = true;
+                                   fetchNext(f);
+                                   return;
+                               }
                                f->done({}, error.isEmpty() ? query.method : error);
                                return;
                            }

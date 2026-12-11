@@ -25,6 +25,17 @@ rostrum_add_test(tst_quitsignals)
 target_sources(tst_quitsignals PRIVATE ../src/app/QuitSignals.cpp)
 target_include_directories(tst_quitsignals PRIVATE ${PROJECT_SOURCE_DIR}/src)
 set_tests_properties(tst_quitsignals PROPERTIES TIMEOUT 60)
+rostrum_add_test(tst_cli)
+target_sources(tst_cli PRIVATE
+    ../src/app/AppController.cpp
+    ../src/app/Cli.cpp
+    ../src/app/DBusControl.cpp
+)
+target_include_directories(tst_cli PRIVATE ${PROJECT_SOURCE_DIR}/src)
+find_package(Qt6 REQUIRED COMPONENTS DBus Gui Qml)
+find_package(KF6I18n 6.8 REQUIRED)
+target_link_libraries(tst_cli PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml KF6::I18n)
+set_tests_properties(tst_cli PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PIPEWIRE_REMOTE=rostrum-test-none")
 rostrum_add_test(tst_engine)
 rostrum_add_test(tst_history)
 rostrum_add_test(tst_backup)
