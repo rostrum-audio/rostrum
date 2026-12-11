@@ -207,6 +207,10 @@ ColumnLayout {
                             keySequence: hotkeyRow.modelData.shortcut
                             modifierlessAllowed: false
                             multiKeyShortcutsAllowed: false
+                            // Rostrum already shows Replace/Cancel for conflicts between its own
+                            // hotkeys. Skip the framework's global-conflict dialog so the two do
+                            // not stack; StandardShortcuts alone still warns about KStandardShortcut.
+                            checkForConflictsAgainst: KQuickControls.ShortcutType.StandardShortcuts
                             onKeySequenceModified: {
                                 if (list.preferences.hotkeySequenceConflict(hotkeyRow.modelData.id, keySequence) !== "") {
                                     hotkeyRow.pending = true

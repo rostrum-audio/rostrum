@@ -321,7 +321,7 @@ QList<ReadinessResult> evaluateReadiness(const ReadinessInput &i)
             const auto id = QStringLiteral("obs-") + in.name;
             if (in.channel.isEmpty() && !i.obsState->programInputs.contains(in.name)) {
                 add(id, in.name, ReadinessStatus::Excluded,
-                    tr("Not enabled directly on the current program scene."));
+                    tr("Not enabled on the current program scene (including groups and nested scenes)."));
                 continue;
             }
             if (!isAudioCaptureKind(in.kind) || !in.settingsKnown || !in.muteKnown || !in.tracksKnown ||

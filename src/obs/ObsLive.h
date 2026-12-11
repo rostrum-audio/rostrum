@@ -12,7 +12,8 @@ namespace rostrum::obs {
 void fetchState(Client *client, std::function<void(const State &state, const QString &error)> done,
                 bool includeUnsupported = false);
 
-// A read-only live readiness snapshot; nested scenes/groups remain unsupported.
+// A read-only live readiness snapshot. Enabled groups and nested scenes are expanded into
+// programInputs via GetGroupSceneItemList / GetSceneItemList; cycles are skipped.
 void fetchReadinessState(Client *client, std::function<void(const State &, const QString &)> done);
 
 // Runs the actions in order and stops at the first one OBS refuses. `applied` holds the undo

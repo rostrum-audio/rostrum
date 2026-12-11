@@ -322,13 +322,20 @@ int answerOffline(const Request &r)
 
 void apply(const Request &r, DBusControl &control)
 {
-    auto report = [](const DBusControl::Error &e) {
+    // Match forward(): stop after the first refused control so a failed scene switch does not
+    // keep applying volumes and actions on a cold start or activation race.
+    bool failed = false;
+    auto report = [&](const DBusControl::Error &e) {
         if (e) {
             qCWarning(lcDBus).noquote() << "Command line:" << e.message;
+            failed = true;
         }
     };
     if (!r.scene.isEmpty()) {
         report(control.switchScene(r.scene));
+        if (failed) {
+            return;
+        }
     }
     if (r.micMuted) {
         control.setMicMuted(*r.micMuted);
@@ -338,9 +345,15 @@ void apply(const Request &r, DBusControl &control)
     }
     for (const auto &v : r.volumes) {
         report(control.setBusVolume(v.busId, v.position));
+        if (failed) {
+            return;
+        }
     }
     for (const QString &id : r.actions) {
         report(control.triggerAction(id));
+        if (failed) {
+            return;
+        }
     }
 }
 

@@ -2,6 +2,7 @@
 
 #include <QJsonArray>
 #include <QPointer>
+#include <QSet>
 #include <algorithm>
 #include <iterator>
 #include <memory>
@@ -433,6 +434,115 @@ void fetchState(Client *client, std::function<void(const State &, const QString 
         });
 }
 
+namespace {
+
+// Walk enabled scene/group items into result->programInputs. Groups use GetGroupSceneItemList;
+// nested scenes use GetSceneItemList. Already-visited names are skipped (cycles). A refused or
+// malformed nested list clears *complete (scope stays Not verified) without failing the snapshot;
+// only the program scene's own list is a hard error.
+void expandProgramItems(QPointer<Client> c, const QString &name, bool group, bool root,
+                        const std::shared_ptr<State> &result, const std::shared_ptr<QSet<QString>> &visited,
+                        const std::shared_ptr<bool> &complete,
+                        const std::function<void(bool, const QString &)> &done)
+{
+    if (!c) {
+        done(false, QStringLiteral("OBS disconnected."));
+        return;
+    }
+    if (visited->contains(name)) {
+        done(true, {});
+        return;
+    }
+    visited->insert(name);
+    const QString method =
+        group ? QStringLiteral("GetGroupSceneItemList") : QStringLiteral("GetSceneItemList");
+    c->request(method, {{QStringLiteral("sceneName"), name}},
+               [c, result, visited, complete, root, done](bool ok, const QJsonObject &d,
+                                                          const QString &error) {
+                   if (!c || !ok || !d.value(QLatin1String("sceneItems")).isArray()) {
+                       if (root) {
+                           done(false,
+                                error.isEmpty() ? QStringLiteral("Scene items not verified.") : error);
+                           return;
+                       }
+                       *complete = false;
+                       done(true, {});
+                       return;
+                   }
+                   struct Child {
+                       QString name;
+                       bool group = false;
+                   };
+                   QList<Child> nested;
+                   for (const auto &v : d.value(QLatin1String("sceneItems")).toArray()) {
+                       const auto item = v.toObject();
+                       if (!item.value(QLatin1String("sceneItemEnabled")).isBool() ||
+                           !item.value(QLatin1String("sourceName")).isString()) {
+                           if (root) {
+                               done(false, QStringLiteral("Scene items not verified."));
+                               return;
+                           }
+                           *complete = false;
+                           done(true, {});
+                           return;
+                       }
+                       if (!item.value(QLatin1String("sceneItemEnabled")).toBool())
+                           continue;
+                       const QString child = item.value(QLatin1String("sourceName")).toString();
+                       const bool isGroup = item.value(QLatin1String("isGroup")).toBool();
+                       const bool isScene = item.value(QLatin1String("sourceType")).toString() ==
+                                            QLatin1String("OBS_SOURCE_TYPE_SCENE");
+                       if (isGroup || isScene)
+                           nested.append({child, isGroup});
+                       else
+                           result->programInputs.insert(child);
+                   }
+                   auto next = std::make_shared<std::function<void(int)>>();
+                   *next = [c, result, visited, complete, done, nested, next](int i) {
+                       if (i >= nested.size()) {
+                           done(true, {});
+                           return;
+                       }
+                       expandProgramItems(c, nested.at(i).name, nested.at(i).group, false, result, visited,
+                                          complete, [next, i, done](bool ok, const QString &error) {
+                                              if (!ok) {
+                                                  done(false, error);
+                                                  return;
+                                              }
+                                              (*next)(i + 1);
+                                          });
+                   };
+                   (*next)(0);
+               });
+}
+
+void fetchReadinessVolumes(QPointer<Client> c, const std::shared_ptr<State> &result,
+                           const std::function<void(const State &, const QString &)> &done)
+{
+    if (!c) {
+        done(*result, QStringLiteral("OBS disconnected."));
+        return;
+    }
+    if (result->inputs.isEmpty()) {
+        done(*result, {});
+        return;
+    }
+    auto pending = std::make_shared<int>(int(result->inputs.size()));
+    for (qsizetype n = 0; n < result->inputs.size(); ++n) {
+        c->request(QStringLiteral("GetInputVolume"),
+                   {{QStringLiteral("inputName"), result->inputs[n].name}},
+                   [result, pending, done, n](bool ok, const QJsonObject &d, const QString &) {
+                       result->inputs[n].gainKnown =
+                           ok && d.value(QLatin1String("inputVolumeMul")).isDouble();
+                       result->inputs[n].gain = d.value(QLatin1String("inputVolumeMul")).toDouble();
+                       if (--*pending == 0)
+                           done(*result, {});
+                   });
+    }
+}
+
+} // namespace
+
 void fetchReadinessState(Client *client, std::function<void(const State &, const QString &)> done)
 {
     QPointer<Client> c(client);
@@ -455,46 +565,17 @@ void fetchReadinessState(Client *client, std::function<void(const State &, const
                              error.isEmpty() ? QStringLiteral("Program scene not verified.") : error);
                         return;
                     }
-                    c->request(
-                        QStringLiteral("GetSceneItemList"),
-                        {{QStringLiteral("sceneName"), result->programScene}},
-                        [c, result, done](bool ok, const QJsonObject &d, const QString &error) {
-                            if (!c || !ok || !d.value(QLatin1String("sceneItems")).isArray()) {
-                                done(*result,
-                                     error.isEmpty() ? QStringLiteral("Scene items not verified.") : error);
+                    auto visited = std::make_shared<QSet<QString>>();
+                    auto complete = std::make_shared<bool>(true);
+                    expandProgramItems(
+                        c, result->programScene, false, true, result, visited, complete,
+                        [c, result, complete, done](bool ok, const QString &error) {
+                            if (!ok) {
+                                done(*result, error);
                                 return;
                             }
-                            result->scopeKnown = true;
-                            for (const auto &v : d.value(QLatin1String("sceneItems")).toArray()) {
-                                const auto item = v.toObject();
-                                if (item.value(QLatin1String("isGroup")).toBool() ||
-                                    item.value(QLatin1String("sourceType")).toString() ==
-                                        QLatin1String("OBS_SOURCE_TYPE_SCENE") ||
-                                    !item.value(QLatin1String("sceneItemEnabled")).isBool() ||
-                                    !item.value(QLatin1String("sourceName")).isString())
-                                    result->scopeKnown = false;
-                                if (item.value(QLatin1String("sceneItemEnabled")).toBool())
-                                    result->programInputs.insert(
-                                        item.value(QLatin1String("sourceName")).toString());
-                            }
-                            if (result->inputs.isEmpty()) {
-                                done(*result, {});
-                                return;
-                            }
-                            auto pending = std::make_shared<int>(int(result->inputs.size()));
-                            for (qsizetype n = 0; n < result->inputs.size(); ++n) {
-                                c->request(QStringLiteral("GetInputVolume"),
-                                           {{QStringLiteral("inputName"), result->inputs[n].name}},
-                                           [result, pending, done, n](bool ok, const QJsonObject &d,
-                                                                      const QString &) {
-                                               result->inputs[n].gainKnown =
-                                                   ok && d.value(QLatin1String("inputVolumeMul")).isDouble();
-                                               result->inputs[n].gain =
-                                                   d.value(QLatin1String("inputVolumeMul")).toDouble();
-                                               if (--*pending == 0)
-                                                   done(*result, {});
-                                           });
-                            }
+                            result->scopeKnown = *complete;
+                            fetchReadinessVolumes(c, result, done);
                         });
                 });
         },

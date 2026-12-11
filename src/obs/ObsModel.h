@@ -88,7 +88,7 @@ struct State
     QStringList scenes; // top-level scenes
     bool scopeKnown = false;
     QString programScene;
-    QSet<QString> programInputs; // enabled direct program-scene items; groups/nesting not supported
+    QSet<QString> programInputs; // enabled program-scene leaves (groups and nested scenes expanded)
 
     QString streamService; // e.g. "Twitch"
     VodTrackSettings vod;

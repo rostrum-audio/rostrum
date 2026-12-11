@@ -265,11 +265,37 @@ private:
             QJsonArray items;
             int id = 0;
             const auto scene = rd.value(QLatin1String("sceneName")).toString(programScene);
+            if (nested) {
+                // One group wraps the scene's sources; GetGroupSceneItemList expands it.
+                items.append(QJsonObject{{QStringLiteral("sourceName"), scene + QStringLiteral(" Group")},
+                                         {QStringLiteral("sceneItemId"), 1},
+                                         {QStringLiteral("sceneItemEnabled"), true},
+                                         {QStringLiteral("isGroup"), true}});
+            } else {
+                for (const auto &name : scenes.value(scene)) {
+                    const bool nestedScene = scenes.contains(name) && !inputs.contains(name);
+                    items.append(QJsonObject{{QStringLiteral("sourceName"), name},
+                                             {QStringLiteral("sceneItemId"), ++id},
+                                             {QStringLiteral("sceneItemEnabled"), true},
+                                             {QStringLiteral("isGroup"), false},
+                                             {QStringLiteral("sourceType"),
+                                              nestedScene ? QStringLiteral("OBS_SOURCE_TYPE_SCENE")
+                                                          : QStringLiteral("OBS_SOURCE_TYPE_INPUT")}});
+                }
+            }
+            out.insert(QStringLiteral("sceneItems"), items);
+        } else if (type == QLatin1String("GetGroupSceneItemList")) {
+            QJsonArray items;
+            int id = 0;
+            QString scene = rd.value(QLatin1String("sceneName")).toString();
+            if (scene.endsWith(QLatin1String(" Group")))
+                scene.chop(6);
             for (const auto &name : scenes.value(scene))
                 items.append(QJsonObject{{QStringLiteral("sourceName"), name},
                                          {QStringLiteral("sceneItemId"), ++id},
                                          {QStringLiteral("sceneItemEnabled"), true},
-                                         {QStringLiteral("isGroup"), nested}});
+                                         {QStringLiteral("isGroup"), false},
+                                         {QStringLiteral("sourceType"), QStringLiteral("OBS_SOURCE_TYPE_INPUT")}});
             out.insert(QStringLiteral("sceneItems"), items);
         } else if (type == QLatin1String("GetInputVolume")) {
             out.insert(QStringLiteral("inputVolumeMul"), 1.0);
@@ -1130,8 +1156,26 @@ private Q_SLOTS:
         obs.nested = true;
         fetch();
         QTRY_VERIFY(done);
+        QVERIFY(snapshot.scopeKnown);
+        QVERIFY(snapshot.programInputs.contains(QStringLiteral("Game Audio")));
+        QVERIFY(!snapshot.programInputs.contains(QStringLiteral("Game Group")));
+        obs.nested = false;
+        obs.refuse << QStringLiteral("GetGroupSceneItemList");
+        obs.nested = true;
+        fetch();
+        QTRY_VERIFY(done);
         QVERIFY(!snapshot.scopeKnown);
         obs.nested = false;
+        obs.refuse.clear();
+        // Nested scene item: Game lists Overlays (a scene); expansion must reach Discord Audio.
+        obs.scenes.insert(QStringLiteral("Game"),
+                          {QStringLiteral("Overlays"), QStringLiteral("Game Audio")});
+        fetch();
+        QTRY_VERIFY(done);
+        QVERIFY(snapshot.scopeKnown);
+        QVERIFY(snapshot.programInputs.contains(QStringLiteral("Game Audio")));
+        QVERIFY(snapshot.programInputs.contains(QStringLiteral("Discord Audio")));
+        obs.scenes.insert(QStringLiteral("Game"), {QStringLiteral("Game Audio")});
         obs.ignored << QStringLiteral("GetInputSettings");
         fetch();
         QTRY_VERIFY_WITH_TIMEOUT(done, 7000);
