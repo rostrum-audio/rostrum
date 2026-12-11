@@ -7,10 +7,29 @@ in the release notes. Each release's page has its notes and downloads:
 
 ## [Unreleased]
 
+### Changed
+
+- Playback strips label the Headphones and Stream faders, and Voice chat when that fader is
+  shown.
+- Hotkey capture no longer opens the desktop's global-conflict dialog on top of Rostrum's
+  Replace/Cancel prompt.
+
 ### Fixed
 
 - Studio Voice keeps the original and noise-reduced voice in time when Strength is below
   100%. Noise removal adds 40 ms of delay.
+- Chat Mic treats Discord's WEBRTC capture and named Discord playback as the same app for the
+  loop guard, so a Discord-on-Sounds loop is detected reliably.
+- Studio Voice recovers when its filter ports reappear after the load window, instead of staying
+  Failed.
+- Separate Headphones and Stream levels retry after a send-port timeout instead of staying
+  unavailable until a rebuild.
+- The mic gain fader no longer offers unused Solo and destination shortcuts.
+- Renaming a bus keeps the typed name when focus leaves the field (Escape still cancels).
+- Stream readiness follows enabled OBS groups and nested scenes instead of collapsing to Not
+  verified for the whole capture group.
+- Command-line controls applied at startup stop after the first refused option, so a bad scene
+  name does not keep applying later flags.
 
 ## [0.5.0] - 2026-12-04
 
