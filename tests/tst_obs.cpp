@@ -654,8 +654,8 @@ private Q_SLOTS:
         QVERIFY(!server.requests.contains(QStringLiteral("SetInputMute")));
     }
 
-    // Nested/group list failures keep the partial snapshot (known=false), like readiness.
-    void recordingSnapshotSoftFailsNestedGroupList()
+    // Nested scenes and groups are expanded; list failures soft-fail like readiness (#67/#69).
+    void recordingSnapshotExpandsNestedScenesAndSoftFailsGroups()
     {
         FakeObs server(QStringLiteral("pw"));
         populate(server);
@@ -672,11 +672,24 @@ private Q_SLOTS:
                 done = true;
             });
         };
+
+        // Nested scene: Game lists Overlays (a scene); expansion must reach its items.
+        server.scenes.insert(QStringLiteral("Game"),
+                             {QStringLiteral("Overlays"), QStringLiteral("Game Audio")});
+        fetch();
+        QTRY_VERIFY(done);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(snapshot.known);
+        QVERIFY(snapshot.sceneItems.contains(QStringLiteral("Overlays")));
+        QVERIFY(snapshot.sceneItems.contains(QStringLiteral("Game")));
+
+        server.scenes.insert(QStringLiteral("Game"), {QStringLiteral("Game Audio")});
         server.nested = true;
         fetch();
         QTRY_VERIFY(done);
         QVERIFY2(error.isEmpty(), qPrintable(error));
         QVERIFY(snapshot.known);
+        QVERIFY(snapshot.sceneItems.contains(QStringLiteral("Game Group")));
         QVERIFY(!snapshot.collection.isEmpty());
 
         server.refuse << QStringLiteral("GetGroupSceneItemList");
