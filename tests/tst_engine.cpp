@@ -2803,6 +2803,82 @@ private Q_SLOTS:
         QVERIFY(!engine.micDeviceMuted());
         QCOMPARE(changed.count(), 10);
     }
+
+    // After Studio Voice has verified, DSP ports can vanish (WirePlumber). Re-asking PortConfig
+    // must leave the state Starting — not Failed — and bring Active back when ports return.
+    void studioVoiceReturnsActiveWhenPortsReappearAfterVerify()
+    {
+        pw::PwContext pw; // never started: stand-in graph only
+        engine::Engine engine(&pw);
+        auto flush = [] {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::Timer);
+            QCoreApplication::processEvents();
+        };
+        engine.setMicFilterPlugin(QStringLiteral("/opt/rostrum/lib/rostrum/librostrum-dsp.so"), true, QString());
+        micfx::Settings s;
+        s.enabled = true;
+        engine.setMicFilters(s);
+        engine.createMix();
+
+        constexpr uint32_t kFx = 150;
+        const QList<micfx::Control> want = micfx::controls(engine.micFilters(), true);
+        QVERIFY(!want.isEmpty());
+
+        auto graph = [&](bool withPorts, bool loaded) {
+            pw::Graph g = devices();
+            g.factories.insert(900, QStringLiteral("spa-node-factory"));
+            pw::Node fx = node(kFx, "rostrum.micfx", "");
+            fx.props.insert(QStringLiteral("rostrum.role"), QStringLiteral("micfx"));
+            fx.props.insert(QStringLiteral("factory.name"), QStringLiteral("audio.convert"));
+            fx.props.insert(QStringLiteral("convert.direction"), QStringLiteral("output"));
+            fx.props.insert(QStringLiteral("node.force-quantum"), QStringLiteral("512"));
+            fx.running = true;
+            if (loaded) {
+                for (const auto &c : want) {
+                    fx.params.insert(c.key, double(c.value));
+                }
+            }
+            g.nodes.insert(fx.id, fx);
+            if (withPorts) {
+                g.ports.insert(500, port(500, kFx, false, "MONO"));
+                g.ports.insert(501, port(501, kFx, true, "MONO"));
+            }
+            pw::Node filtered = node(151, "rostrum.filtered", "Audio/Source/Virtual", 9001);
+            filtered.props.insert(QStringLiteral("rostrum.role"), QStringLiteral("filtered"));
+            g.nodes.insert(filtered.id, filtered);
+            return g;
+        };
+
+        // First sighting without ports marks the node configured, so a later vanish after
+        // verify takes the re-ask path instead of the first-PortConfig branch.
+        pw.testingInstallGraph(graph(false, false));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Starting);
+
+        // Load and verify: DSP ports plus every control key.
+        pw.testingInstallGraph(graph(true, false));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Active);
+        pw.testingInstallGraph(graph(true, true));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Active);
+
+        // Ports vanish after verify: re-ask PortConfig, stay Starting — never latch Failed.
+        pw.testingInstallGraph(graph(false, true));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Starting);
+        QVERIFY(engine.micFiltersState() != engine::Engine::MicFxState::Failed);
+
+        // Ports return with the graph still loaded → Active again.
+        pw.testingInstallGraph(graph(true, true));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Active);
+        pw.testingInstallGraph(graph(true, true));
+        flush();
+        QCOMPARE(engine.micFiltersState(), engine::Engine::MicFxState::Active);
+        QVERIFY(engine.micFiltersState() != engine::Engine::MicFxState::Failed);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestEngine)

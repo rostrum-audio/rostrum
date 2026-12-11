@@ -654,6 +654,42 @@ private Q_SLOTS:
         QVERIFY(!server.requests.contains(QStringLiteral("SetInputMute")));
     }
 
+    // Nested/group list failures keep the partial snapshot (known=false), like readiness.
+    void recordingSnapshotSoftFailsNestedGroupList()
+    {
+        FakeObs server(QStringLiteral("pw"));
+        populate(server);
+        Client client;
+        QVERIFY(connectClient(client, server.port(), QStringLiteral("pw")));
+        RecordingSnapshot snapshot;
+        QString error;
+        bool done = false;
+        auto fetch = [&] {
+            done = false;
+            fetchRecordingSnapshot(&client, [&](const auto &s, const QString &e) {
+                snapshot = s;
+                error = e;
+                done = true;
+            });
+        };
+        server.nested = true;
+        fetch();
+        QTRY_VERIFY(done);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(snapshot.known);
+        QVERIFY(!snapshot.collection.isEmpty());
+
+        server.refuse << QStringLiteral("GetGroupSceneItemList");
+        fetch();
+        QTRY_VERIFY(done);
+        QCOMPARE(error, QString());
+        QVERIFY(!snapshot.known);
+        QCOMPARE(snapshot.collection, server.collection);
+        QCOMPARE(snapshot.profile, server.profile);
+        server.refuse.clear();
+        server.nested = false;
+    }
+
     void authMatchesProtocolExample()
     {
         QCOMPARE(Client::authResponse(QStringLiteral("supersecretpassword"),
