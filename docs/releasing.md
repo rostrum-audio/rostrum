@@ -304,17 +304,16 @@ packages' matched upstream sources; Sentry notices come from CMake's exact pinne
 source archive. This completeness check does not replace a distribution-license
 review or a commitment to preserve corresponding source availability.
 
-When Sentry upload is unavailable (including every empty-Tag build), Release retains
-`rostrum-<full-source-sha>-unstripped` for 30 days. It contains the original executable
-with `.debug_info`, the matched license/source material and `identity.json`: source
-SHA, ELF build ID, `.text` hash and
-both original/packaged file hashes. Build ID **and code-section hash** must match
-between the original and the final extracted packaged executable. A rebuild with
-similar source is not a substitute for these exact symbols. The original is not
-placed in `dist/` and is never attached as a public release asset. Actions artifact
-downloads require authentication; in a public repository this is not a confidential
-storage ACL or a secret vault. Maintainers should download/archive the artifact
-before expiry. No new token is configured and empty-Tag runs never upload to Sentry.
+Release always retains `rostrum-<full-source-sha>-unstripped` for 30 days, including when
+Sentry upload succeeded (so a later packaging failure or Sentry-side loss still has a backup).
+It contains the original executable with `.debug_info`, the matched license/source material and
+`identity.json`: source SHA, ELF build ID, `.text` hash and both original/packaged file hashes.
+Build ID **and code-section hash** must match between the original and the final extracted
+packaged executable. A rebuild with similar source is not a substitute for these exact symbols.
+The original is not placed in `dist/` and is never attached as a public release asset. Actions
+artifact downloads require authentication; in a public repository this is not a confidential
+storage ACL or a secret vault. Maintainers should download/archive the artifact before expiry.
+No new token is configured and empty-Tag runs never upload to Sentry.
 
 Offline checks (no application/audio launch):
 

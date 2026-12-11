@@ -256,6 +256,8 @@ private:
     void onConnectionChanged();
     QString describeNode(const QString &nodeName) const;
     QString connectFailureText() const;
+    // Writes settings.toml; toasts and returns false on failure.
+    bool writeSettings();
 
     static AppController *s_instance;
 

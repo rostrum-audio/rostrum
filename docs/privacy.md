@@ -120,8 +120,9 @@ checks that none of them survive.
 
 - `POST` to the DSN's envelope endpoint (`https://<host>/api/<project>/envelope/`) with
   `Content-Type: application/x-sentry-envelope`, `User-Agent: Rostrum/<version>` and an
-  `X-Sentry-Auth` header carrying the DSN's public key. Cookies are neither sent nor stored, and
-  redirects may not downgrade from HTTPS.
+  `X-Sentry-Auth` header carrying the DSN's public key. Cookies are neither sent nor stored.
+  Redirects are refused (the envelope stays on the DSN host). Offscreen and screenshot runs do
+  not call `sentry_init` unless `ROSTRUM_SENTRY_DSN` is set for a test.
 - A 2xx reply deletes the report. So does a 4xx other than 429, so a report Sentry rejects is not
   retried forever. A network error, 429 or 5xx keeps it for the next start.
 - Each request times out after 15 seconds, and failures are silent.

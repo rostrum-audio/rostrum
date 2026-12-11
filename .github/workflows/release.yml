@@ -31,7 +31,8 @@ jobs:
     name: AppImage
     runs-on: ubuntu-24.04
     # The AppImage runs on systems with this image's glibc or newer; see docs/releasing.md.
-    container: ubuntu:26.04
+    # Digest-pinned like Debian CI so a floating 26.04 tag cannot silently raise the glibc floor.
+    container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -152,8 +153,9 @@ jobs:
           fi
       # Keep exact-build symbols out of dist/ and GitHub release assets. Actions
       # downloads require authentication; this is not a confidential secret store.
+      # Always retain, including when Sentry upload succeeded, so a later packaging failure
+      # or Sentry-side loss still has a 30-day local identity backup.
       - name: Retain exact-build unstripped executable
-        if: steps.sentry.outputs.upload != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: rostrum-${{ steps.version.outputs.source_commit }}-unstripped
@@ -195,7 +197,7 @@ jobs:
     name: AppImage runtime and private audio
     needs: appimage
     runs-on: ubuntu-24.04
-    container: ubuntu:26.04
+    container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

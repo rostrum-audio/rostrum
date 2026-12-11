@@ -17,11 +17,14 @@ in the release notes. Each release's page has its notes and downloads:
   description.
 - Crash-report wording matches what is sent: names, paths and installation IDs are stripped;
   absolute “no personal data / no IDs” claims are gone.
+- First-run Skip Setup is disabled while the mix or OBS prepare is in progress, and a failed
+  settings write shows a toast instead of finishing setup silently.
 
 ### Fixed
 
 - AppImage update downloads include every received byte in the SHA-256 check, so a multi-chunk
   reply cannot fail the checksum when the file is intact.
+- Skipping setup during “Set Up OBS…” no longer opens the OBS dialog over the Mixer afterward.
 - Turning Always off still keeps an app on its bus when the Apps row key differs from the stream
   identity (for example a Name rule on WEBRTC VoiceEngine for Discord).
 - Studio Voice keeps the original and noise-reduced voice in time when Strength is below

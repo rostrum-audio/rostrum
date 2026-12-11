@@ -500,13 +500,21 @@ void AppController::finishWizard()
     if (m_settings.wizardDone) {
         return;
     }
+    const int previousSetup = m_settings.setupVersion;
+    const QString previousPage = m_settings.lastPage;
     m_settings.wizardDone = true;
     m_settings.setupVersion = kSetupVersion;
     m_settings.lastPage = QStringLiteral("mixer");
     if (m_scenes.dirty()) {
         m_scenes.save();
     }
-    saveSettingsNow();
+    if (!writeSettings()) {
+        m_settings.wizardDone = false;
+        m_settings.setupVersion = previousSetup;
+        m_settings.lastPage = previousPage;
+        Q_EMIT settingsChanged();
+        return;
+    }
     Q_EMIT settingsChanged();
     Q_EMIT windowStateChanged();
 }
@@ -522,8 +530,13 @@ void AppController::finishSetupUpdate()
     if (!setupUpdateNeeded()) {
         return;
     }
+    const int previousSetup = m_settings.setupVersion;
     m_settings.setupVersion = kSetupVersion;
-    saveSettingsNow();
+    if (!writeSettings()) {
+        m_settings.setupVersion = previousSetup;
+        Q_EMIT settingsChanged();
+        return;
+    }
     Q_EMIT settingsChanged();
 }
 
@@ -680,7 +693,7 @@ bool AppController::restoreBackup(const QString &path, QString *safetyCopy, QStr
     return true;
 }
 
-void AppController::saveSettingsNow()
+bool AppController::writeSettings()
 {
     m_saveTimer.stop();
     m_settings.headphones = m_engine.headphoneDevice();
@@ -690,7 +703,15 @@ void AppController::saveSettingsNow()
     QString err;
     if (!saveSettings(paths::settingsFile(), m_settings, &err)) {
         qCWarning(lcApp) << "Could not save settings:" << err;
+        Q_EMIT toast(i18n("Could not save settings: %1", err));
+        return false;
     }
+    return true;
+}
+
+void AppController::saveSettingsNow()
+{
+    writeSettings();
 }
 
 void AppController::quit()

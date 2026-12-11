@@ -191,6 +191,11 @@ versions with `apt-cache policy pipewire wireplumber` in that image, and check t
 PipeWire version" step lists them. Stay on trixie main, not trixie-backports, so the job keeps
 testing the PipeWire that Debian 13 users have.
 
+**AppImage ubuntu:26.04 pin.** `release.yml` pins `ubuntu:26.04` by digest for the AppImage and
+runtime-validation jobs so a floating tag cannot silently raise the glibc floor (documented as
+2.43+). Bump both `container:` lines together after checking `crane digest ubuntu:26.04` and that
+the image's glibc is still the floor you want to ship.
+
 1. Fork the repository and create a branch from `main`.
 2. Make the change, with tests where they fit.
 3. Run `ctest --test-dir build` and the relevant [manual tests](docs/manual-tests.md).
