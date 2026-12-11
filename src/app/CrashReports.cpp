@@ -129,6 +129,11 @@ void CrashReports::applyMode()
         discardPending();
         return;
     }
+    // Offscreen / screenshot runs skip sentry_init unless a test DSN is set (networkAllowed).
+    if (headless() && !m_networkAllowed) {
+        crashcapture::stop();
+        return;
+    }
     if (!crashcapture::running()) {
         if (crashcapture::start(m_dsnText, paths::sentryDir(), paths::crashDir())) {
             qCInfo(lcCrash) << "Capturing crashes for reports to" << destination();
@@ -318,7 +323,8 @@ void CrashReports::upload(const QString &path)
                                           ", sentry_key=" + m_dsn.publicKey.toUtf8());
     request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    // Do not follow redirects: the scrubbed envelope and public key must stay on the DSN host.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     request.setTransferTimeout(kTimeoutMs);
 
     m_inFlight << path;
@@ -327,7 +333,10 @@ void CrashReports::upload(const QString &path)
         reply->deleteLater();
         m_inFlight.removeAll(path);
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        if (status >= 200 && status < 300) {
+        if (status >= 300 && status < 400) {
+            qCWarning(lcCrash) << "Crash report redirect refused; dropped";
+            QFile::remove(path);
+        } else if (status >= 200 && status < 300) {
             qCInfo(lcCrash) << "Crash report sent";
             QFile::remove(path);
         } else if (status >= 400 && status < 500 && status != 429) {

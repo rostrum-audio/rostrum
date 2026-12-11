@@ -703,6 +703,31 @@ private Q_SLOTS:
         server.nested = false;
     }
 
+    // Focused: nested group expansion is soft — a refused GetGroupSceneItemList keeps collection/profile.
+    void recordingSnapshotSoftFailsNestedGroupList()
+    {
+        FakeObs server(QStringLiteral("pw"));
+        populate(server);
+        server.nested = true;
+        server.refuse << QStringLiteral("GetGroupSceneItemList");
+        Client client;
+        QVERIFY(connectClient(client, server.port(), QStringLiteral("pw")));
+        RecordingSnapshot snapshot;
+        QString error;
+        bool done = false;
+        fetchRecordingSnapshot(&client, [&](const auto &s, const QString &e) {
+            snapshot = s;
+            error = e;
+            done = true;
+        });
+        QTRY_VERIFY(done);
+        QCOMPARE(error, QString());
+        QVERIFY(!snapshot.known);
+        QCOMPARE(snapshot.collection, server.collection);
+        QCOMPARE(snapshot.profile, server.profile);
+        QVERIFY(snapshot.sceneItems.contains(QStringLiteral("Game")));
+    }
+
     void authMatchesProtocolExample()
     {
         QCOMPARE(Client::authResponse(QStringLiteral("supersecretpassword"),

@@ -60,19 +60,23 @@ QQC2.Pane {
     }
 
     // The mix is ready once every node exists; then the wizard lands on the Mixer.
+    // Skip/finish clear obsPreparing and hide this page; do not open OBS over the Mixer after that.
     Connections {
         target: App
         function onMixChanged() {
             if (wizard.creating && App.mixReady) {
                 wizard.creating = false
+                wizard.obsPreparing = false
                 App.finishWizard()
             } else if (wizard.creating && App.mixError !== "") {
                 wizard.creating = false
             }
             if (wizard.obsPreparing && App.mixReady) {
                 wizard.obsPreparing = false
-                Obs.refresh()
-                obsDialog.open()
+                if (wizard.visible) {
+                    Obs.refresh()
+                    obsDialog.open()
+                }
             } else if (wizard.obsPreparing && App.mixError !== "") {
                 wizard.obsPreparing = false
             }
@@ -705,16 +709,21 @@ QQC2.Pane {
                     id: skipButton
                     readonly property string longText: i18nc("@action:button skip the whole setup", "Skip setup, just create the mix")
                     visible: !wizard.lastStep
+                    enabled: !wizard.creating && !wizard.obsPreparing
                     text: wizard.step === 0 ? longText : i18nc("@action:button skip the rest of the setup", "Skip Setup")
                     Accessible.name: longText
-                    onClicked: App.skipWizard()
+                    onClicked: {
+                        wizard.obsPreparing = false
+                        wizard.creating = false
+                        App.skipWizard()
+                    }
                     QQC2.ToolTip.visible: hovered
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     QQC2.ToolTip.text: i18nc("@info:tooltip", "Keep the choices made so far, use the defaults for the rest, and go to the Mixer")
                 }
                 QQC2.Button {
                     visible: wizard.step > 0
-                    enabled: !wizard.creating
+                    enabled: !wizard.creating && !wizard.obsPreparing
                     text: i18nc("@action:button", "Back")
                     icon.name: "go-previous"
                     onClicked: wizard.step -= 1

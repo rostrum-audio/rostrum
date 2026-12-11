@@ -126,6 +126,15 @@ check "Rostrum's mute is not the device's" "(<false>,)" "$(prop MicDeviceMuted)"
 call SetMicMuted false >/dev/null
 check "MicDeviceMuted in GetAll" "1" "$(gdbus call --session --dest $DEST --object-path $OBJ \
     --method org.freedesktop.DBus.Properties.GetAll $IFACE | grep -c "'MicDeviceMuted': <false>")"
+# Without PipeWire the engine is not Connected; GetAll still exposes every property.
+check "Connected without PipeWire" "(<false>,)" "$(prop Connected)"
+getall=$(gdbus call --session --dest $DEST --object-path $OBJ \
+    --method org.freedesktop.DBus.Properties.GetAll $IFACE)
+prop_count=$(printf '%s\n' "$getall" | grep -oE "'[A-Za-z]+': <" | wc -l)
+check "GetAll has 9 properties" "9" "$prop_count"
+for p in MicMuted MicDeviceMuted StreamMuted Panic CurrentScene Connected MicFilters PerMixLevels ChatMic; do
+    check "GetAll has $p" "1" "$(printf '%s\n' "$getall" | grep -c "'$p': <")"
+done
 setprop() { gdbus call --session --dest $DEST --object-path $OBJ --method org.freedesktop.DBus.Properties.Set \
     $IFACE "$1" "$2" 2>&1; }
 check "MicDeviceMuted is read-only" "GDBus.Error:org.freedesktop.DBus.Error.PropertyReadOnly" \
@@ -135,6 +144,7 @@ check "MicDeviceMuted not added to the rows" "6" "$(level mic | awk -F, '{print 
 check "no-start alone while running" "0" "$(status env -u DISPLAY -u WAYLAND_DISPLAY -u QT_QPA_PLATFORM "$B" --no-start)"
 check "unknown scene" "1" "$(status "$B" --scene Nowhere)"
 check "known scene" "0" "$(status "$B" --scene live)"
+check "CurrentScene after --scene" "(<'Live'>,)" "$(prop CurrentScene)"
 check "set volume by name" "0" "$(status "$B" --set-volume Game=50%)"
 check "volume applied" "game	0.50	unmuted	Game" "$("$B" --list-buses | grep '^game')"
 # One level; Game is linked, so its Stream level (the listed one) moves by the same amount.
@@ -151,6 +161,11 @@ check "unknown action" "1" "$(status "$B" --action launch_rockets)"
 check "hold action refused" "1" "$(status "$B" --action push_to_talk)"
 check "bus mute action" "0" "$(status "$B" --action mute_bus_game)"
 check "bus muted" "game	0.50	muted	Game" "$("$B" --list-buses | grep '^game')"
+check "ToggleBusMuted unmutes" "0" "$(status call ToggleBusMuted game)"
+check "bus unmuted via ToggleBusMuted" "game	0.50	unmuted	Game" "$("$B" --list-buses | grep '^game')"
+check "ToggleBusMuted mutes again" "0" "$(status call ToggleBusMuted game)"
+check "bus muted via ToggleBusMuted" "game	0.50	muted	Game" "$("$B" --list-buses | grep '^game')"
+call ToggleBusMuted game >/dev/null
 check "action list has bus actions" "mute_bus_game	Mute Game bus" "$("$B" --list-actions | grep '^mute_bus_game')"
 check "panic" "0" "$(status "$B" --action panic_mute)"
 check "Panic property" "(<true>,)" "$(prop Panic)"
@@ -362,11 +377,42 @@ PYPLUGIN
     check "OpenDeck adapters" "0" "$?"
 fi
 
-# A client that presses push to talk and leaves must not leave the mic live.
+# A one-shot gdbus PressAction ends when the client leaves; the mic must not stay live.
 "$B" --mute-mic
 gdbus call --session --dest $DEST --object-path $OBJ --method $IFACE.PressAction push_to_talk >/dev/null
 sleep 0.5
 check "hold released when the client left" "(<true>,)" "$(prop MicMuted)"
+# TriggerAction on a hold must name HoldAction.
+check "TriggerAction hold error name" "GDBus.Error:dev.getrostrum.Rostrum1.Error.HoldAction" \
+    "$(err call TriggerAction push_to_talk)"
+# ReleaseAction on a kept connection ends the hold without disconnecting.
+if command -v python3 >/dev/null 2>&1; then
+    "$B" --mute-mic
+    python3 -B - "$(dirname "$0")/../tools/opendeck/dev.getrostrum.Rostrum.sdPlugin/plugin.py" <<'PYRELEASE'
+import asyncio
+import importlib.util
+import sys
+spec = importlib.util.spec_from_file_location('rostrum_plugin', sys.argv[1])
+plugin = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(plugin)
+
+async def mic_muted(controls):
+    buses = (await controls.snapshot(fresh=True))[0]
+    return buses['mic']['muted']
+
+async def main():
+    controls = plugin.Controls()
+    await controls.ensure_bus()
+    await controls.press('push_to_talk')
+    assert await mic_muted(controls) is False
+    await controls.release('push_to_talk')
+    assert await mic_muted(controls) is True
+    await controls.close()
+
+asyncio.run(main())
+PYRELEASE
+    check "ReleaseAction ends hold on a kept connection" "0" "$?"
+fi
 
 # The OpenDeck plugin holds push to talk on its own connection: live while it runs, released
 # by Rostrum when the plugin dies, even by SIGKILL with no chance to call ReleaseAction.
