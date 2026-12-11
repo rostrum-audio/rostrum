@@ -101,7 +101,9 @@ QList<AppRule> exportableRules(const Scene &scene)
     QList<AppRule> named;
     for (const auto &r : scene.rules) {
         const Bus *bus = scene.bus(r.busId);
-        // A fragment can match only application.name or the binary, not what a Java app runs.
+        // Java rules stay runtime-only: fragments can match only application.name or
+        // application.process.binary, and every Java app shares the binary "java". Rostrum moves
+        // those streams once it is running; see docs/audio.md.
         if (r.match.trimmed().isEmpty() || !bus || bus->kind != BusKind::Playback || r.key == MatchKey::Java) {
             continue;
         }

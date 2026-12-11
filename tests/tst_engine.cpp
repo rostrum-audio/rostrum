@@ -1767,6 +1767,44 @@ private Q_SLOTS:
         QCOMPARE(by[50].busId, QStringLiteral("game"));
     }
 
+    // Always-off stores under the Apps row key (often a Name rule). place() must still find that
+    // session when the stream identifies as Binary (WEBRTC VoiceEngine → binary:Discord).
+    void alwaysOffSessionFindsStreamWhenRuleKeyDiffersFromIdentity()
+    {
+        pw::PwContext pw; // never started: stand-in graph only
+        engine::Engine engine(&pw);
+        engine.setAutoAssign(false);
+        engine.createMix();
+
+        pw::Graph g = devices();
+        pw::Node discord = node(200, "discord-play", "Stream/Output/Audio");
+        discord.appName = QStringLiteral("WEBRTC VoiceEngine");
+        discord.binary = QStringLiteral("Discord");
+        g.nodes.insert(discord.id, discord);
+        pw.testingInstallGraph(g);
+        QCoreApplication::processEvents();
+
+        const StreamProps props{discord.appName, discord.binary, {}, discord.name};
+        QCOMPARE(identify(props).key.toString(), QStringLiteral("binary:Discord"));
+
+        // Apps row key while a Name rule placed it; Always-off keeps that key for the session map.
+        const AppKey ruleKey{MatchKey::Name, QStringLiteral("WEBRTC VoiceEngine")};
+        engine.assignApp(ruleKey, QStringLiteral("voice"), true);
+        QCOMPARE(engine.appStreams().constFirst().busId, QStringLiteral("voice"));
+        QCOMPARE(engine.appStreams().constFirst().ruleKey.toString(), ruleKey.toString());
+
+        // Turn Always off: drop the rule, keep a this-launch assignment under the rule key.
+        engine.unassignApp(ruleKey);
+        engine.assignApp(ruleKey, QStringLiteral("voice"), false);
+        QVERIFY(!engine.scene().rule(ruleKey.key, ruleKey.match));
+        const auto streams = engine.appStreams();
+        QCOMPARE(streams.size(), 1);
+        QCOMPARE(streams.constFirst().busId, QStringLiteral("voice"));
+        QVERIFY(streams.constFirst().sessionOnly);
+        QVERIFY(!streams.constFirst().ruleKey.isValid());
+        QCOMPARE(streams.constFirst().identity.key.toString(), QStringLiteral("binary:Discord"));
+    }
+
     void appMuteIsSavedLikeTheVolume()
     {
         QTemporaryDir dir;

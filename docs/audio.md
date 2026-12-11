@@ -721,9 +721,11 @@ WirePlumber gives them. The only property a rule sets is `target.object = "rostr
 Binary rules are written first, so a name rule for the same app wins, as it does in the app.
 WirePlumber's `find-defined-target.lua` honours the property when it first links the stream.
 
-Java rules are not written. A fragment can match only `application.name` and
-`application.process.binary`, and every Java app has the same binary. A Java app that starts before
-Rostrum plays on the default sink (or follows an older `java` binary rule) until Rostrum moves it.
+Java rules (`key = "java"` in the scene file) are runtime-only: they are never written to either
+fragment. A fragment can match only `application.name` and `application.process.binary`, and every
+Java app has the same binary, so an exported match would place every Java program on one bus. A
+Java app that starts before Rostrum therefore plays on the default sink (or follows an older
+`java` binary rule) until Rostrum is running and moves it by program.
 
 The rules never set `node.dont-fallback`, `node.dont-move` or `node.dont-reconnect`. If the bus
 node is missing, for example because Rostrum is not running, WirePlumber links the stream to the

@@ -16,6 +16,8 @@ in the release notes. Each release's page has its notes and downloads:
 
 ### Fixed
 
+- Turning Always off still keeps an app on its bus when the Apps row key differs from the stream
+  identity (for example a Name rule on WEBRTC VoiceEngine for Discord).
 - Studio Voice keeps the original and noise-reduced voice in time when Strength is below
   100%. Noise removal adds 40 ms of delay.
 - Chat Mic treats Discord's WEBRTC capture and named Discord playback as the same app for the

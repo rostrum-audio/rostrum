@@ -169,6 +169,9 @@ directory containing `pipewire/client.conf.d/50-rostrum.conf`, then run
    nothing is soloed, and `rg -i solo ~/.config/rostrum` finds nothing.
 6. Using only the keyboard, tab to a fader and press Page Up, M, S, 1, 2 and 3. Each key does what
    its tooltip says, and the focus ring is always visible.
+7. Playback strips show Headphones / Stream captions under the faders (and Voice chat when that
+   fader is shown). Click a bus name, type a new one, then Tab or click away: the rename keeps.
+   Escape still cancels. On the Mic gain fader, M mutes; S / 1 / 2 / 3 do nothing.
 
 ## 9. First-time setup
 
@@ -276,13 +279,14 @@ directory containing `pipewire/client.conf.d/50-rostrum.conf`, then run
    lists Rostrum with the same eight actions. Press Meta+Alt+M with another app focused: the mic
    mutes. Rebind "Mute mic" to Meta+D (Peek at Desktop): the row warns that KWin already uses it,
    and Meta+D still works inside Rostrum's window only. Press Backspace on a focused shortcut
-   button: the binding clears. Give "Mute mic" the shortcut of "Mute all playback to stream"
+   button: the binding clears.    Give "Mute mic" the shortcut of "Mute all playback to stream"
    (Meta+Alt+S): the row says it is also used there and offers Replace and Cancel, and nothing is
    saved yet. Cancel: both rows are as before. Do it again and press Replace: "Mute mic" has
-   Meta+Alt+S, the other row is empty, and System Settings → Shortcuts shows the same. Now give
-   "Mute headphones" Meta+Alt+M and press Replace: with another app focused, Meta+Alt+M mutes the
-   headphones (the action taking the key sorts before the one giving it up). Press Reset on
-   "Mute mic": it asks before taking Meta+Alt+M back.
+   Meta+Alt+S, the other row is empty, and System Settings → Shortcuts shows the same. The desktop
+   global-conflict dialog does not open on top of Replace/Cancel. Now give "Mute headphones"
+   Meta+Alt+M and press Replace: with another app focused, Meta+Alt+M mutes the headphones (the
+   action taking the key sorts before the one giving it up). Press Reset on "Mute mic": it asks
+   before taking Meta+Alt+M back.
 5. Make a second scene. Meta+Alt+PgDown switches to it from any app; the tray's Scenes submenu
    checks it. With "Save scene changes automatically" off, "Confirm before switching scenes" on
    and a fader moved, the hotkey raises the window and asks first.

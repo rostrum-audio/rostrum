@@ -1,6 +1,7 @@
 #include "engine/Engine.h"
 
 #include "core/AppFacts.h"
+#include "core/AppIdentity.h"
 #include "core/JavaApps.h"
 #include "core/Volume.h"
 #include "engine/MixPlan.h"
@@ -9,6 +10,8 @@
 #include <QCoreApplication>
 #include <QLoggingCategory>
 #include <QTimer>
+
+#include <optional>
 
 Q_LOGGING_CATEGORY(lcEngine, "rostrum.engine")
 
@@ -22,6 +25,56 @@ constexpr qint64 kSendPortsTimeoutMs = 4000;
 constexpr qint64 kSessionGraceMs = 30000;
 constexpr int kFadeStepMs = 16;
 constexpr int kDuckStepMs = 20;
+
+// Keys under which a this-launch assignment for `key` should be stored. Includes `key` itself and
+// chatLoopKeys of every live playback stream that key would place (same identity, an alias, or a
+// rule match). Always-off under a Name rule then still finds a stream that identifies as Binary.
+template <typename PropsOf, typename IsOwn>
+QStringList sessionMapKeys(const AppKey &key, const pw::Graph &g, PropsOf &&propsOf, IsOwn &&isOwn)
+{
+    QStringList out{key.toString()};
+    AppRule probe;
+    probe.key = key.key;
+    probe.match = key.match;
+    for (const auto &n : g.nodes) {
+        if (!n.isPlaybackStream() || isOwn(n)) {
+            continue;
+        }
+        const StreamProps props = propsOf(n);
+        const AppIdentity id = identify(props);
+        if (!(id.key == key || chatLoopKeys(id).contains(key.toString()) || ruleMatches(probe, props))) {
+            continue;
+        }
+        for (const QString &alias : chatLoopKeys(id)) {
+            if (!out.contains(alias)) {
+                out.append(alias);
+            }
+        }
+    }
+    return out;
+}
+
+template <typename T>
+T sessionValue(const QHash<QString, T> &map, const AppIdentity &id, const T &fallback)
+{
+    for (const QString &key : chatLoopKeys(id)) {
+        if (auto it = map.constFind(key); it != map.cend()) {
+            return it.value();
+        }
+    }
+    return fallback;
+}
+
+template <typename T>
+std::optional<T> sessionValueForKey(const QHash<QString, T> &map, const QStringList &keys)
+{
+    for (const QString &key : keys) {
+        if (auto it = map.constFind(key); it != map.cend()) {
+            return it.value();
+        }
+    }
+    return std::nullopt;
+}
 } // namespace
 
 Engine::Engine(pw::PwContext *pw, QObject *parent)
@@ -791,9 +844,10 @@ const Engine::Recognised &Engine::recognise(const pw::Node &n, const StreamProps
 Engine::Placement Engine::place(const pw::Node &n, const StreamProps &props, const AppIdentity &id) const
 {
     Placement p;
-    if (auto it = m_sessionAssign.constFind(id.key.toString()); it != m_sessionAssign.cend()) {
+    // Same aliases as Chat Mic loop keys: Always-off under name:Discord still places binary:Discord.
+    if (const QString bus = sessionValue(m_sessionAssign, id, QString()); !bus.isEmpty()) {
         p.session = true;
-        p.busId = it.value();
+        p.busId = bus;
         return p;
     }
     if (const int idx = matchRule(m_scene.rules, props); idx >= 0) {
@@ -908,7 +962,11 @@ void Engine::assignApp(const AppKey &key, const QString &busId, bool always)
     }
     skipAuto(key, false);
     if (always) {
-        m_sessionAssign.remove(key.toString());
+        for (const QString &alias : sessionMapKeys(key, m_pw->graph(),
+                                                   [this](const pw::Node &n) { return propsOf(n); },
+                                                   [this](const pw::Node &n) { return isOwnStream(n); })) {
+            m_sessionAssign.remove(alias);
+        }
         if (AppRule *r = m_scene.rule(key.key, key.match)) {
             r->busId = busId;
         } else {
@@ -937,10 +995,14 @@ void Engine::assignApp(const AppKey &key, const QString &busId, bool always)
         }
         Q_EMIT structureChanged();
     } else {
-        m_sessionAssign.insert(key.toString(), busId);
         QElapsedTimer t;
         t.start();
-        m_sessionSeen.insert(key.toString(), t);
+        for (const QString &alias : sessionMapKeys(key, m_pw->graph(),
+                                                   [this](const pw::Node &n) { return propsOf(n); },
+                                                   [this](const pw::Node &n) { return isOwnStream(n); })) {
+            m_sessionAssign.insert(alias, busId);
+            m_sessionSeen.insert(alias, t);
+        }
     }
     Q_EMIT sceneChanged();
     Q_EMIT appsChanged();
@@ -952,7 +1014,11 @@ void Engine::unassignApp(const AppKey &key)
     // Taking an app off its bus must not let the automatic tier put it straight back.
     skipAuto(key, true);
     bool structural = false;
-    m_sessionAssign.remove(key.toString());
+    for (const QString &alias : sessionMapKeys(key, m_pw->graph(),
+                                               [this](const pw::Node &n) { return propsOf(n); },
+                                               [this](const pw::Node &n) { return isOwnStream(n); })) {
+        m_sessionAssign.remove(alias);
+    }
     const auto before = m_scene.rules.size();
     m_scene.rules.removeIf([&](const AppRule &r) { return AppKey{r.key, r.match} == key; });
     structural = before != m_scene.rules.size();
@@ -973,7 +1039,9 @@ void Engine::unassignStream(uint32_t nodeId)
     const auto props = propsOf(*n);
     const auto id = identify(props);
     skipAuto(id.key, true);
-    m_sessionAssign.remove(id.key.toString());
+    for (const QString &alias : chatLoopKeys(id)) {
+        m_sessionAssign.remove(alias);
+    }
     const int idx = matchRule(m_scene.rules, props);
     if (idx >= 0 && !isOlderJavaRule(m_scene.rules.at(idx), id)) {
         const AppRule r = m_scene.rules.at(idx);
@@ -1139,7 +1207,11 @@ void Engine::setAppVolume(const AppKey &key, double volume)
         r->volume = volume;
         Q_EMIT sceneChanged();
     } else {
-        m_sessionVolume.insert(key.toString(), volume);
+        for (const QString &alias : sessionMapKeys(key, m_pw->graph(),
+                                                   [this](const pw::Node &n) { return propsOf(n); },
+                                                   [this](const pw::Node &n) { return isOwnStream(n); })) {
+            m_sessionVolume.insert(alias, volume);
+        }
     }
     Q_EMIT appsChanged();
     scheduleReconcile();
@@ -1150,8 +1222,11 @@ double Engine::appVolume(const AppKey &key) const
     if (const AppRule *r = m_scene.rule(key.key, key.match)) {
         return r->volume;
     }
-    if (auto it = m_sessionVolume.constFind(key.toString()); it != m_sessionVolume.cend()) {
-        return it.value();
+    if (const auto v = sessionValueForKey(
+            m_sessionVolume, sessionMapKeys(key, m_pw->graph(),
+                                            [this](const pw::Node &n) { return propsOf(n); },
+                                            [this](const pw::Node &n) { return isOwnStream(n); }))) {
+        return *v;
     }
     const AppRule *older = olderJavaRule(key);
     return older ? older->volume : 1.0;
@@ -1167,7 +1242,11 @@ void Engine::setAppMuted(const AppKey &key, bool muted)
         Q_EMIT sceneChanged();
     } else {
         // Kept when false too: unmuting a Java app sticks while an older Java rule is muted.
-        m_sessionMuted.insert(key.toString(), muted);
+        for (const QString &alias : sessionMapKeys(key, m_pw->graph(),
+                                                   [this](const pw::Node &n) { return propsOf(n); },
+                                                   [this](const pw::Node &n) { return isOwnStream(n); })) {
+            m_sessionMuted.insert(alias, muted);
+        }
     }
     Q_EMIT appsChanged();
     scheduleReconcile();
@@ -1178,8 +1257,11 @@ bool Engine::appMuted(const AppKey &key) const
     if (const AppRule *r = m_scene.rule(key.key, key.match)) {
         return r->muted;
     }
-    if (auto it = m_sessionMuted.constFind(key.toString()); it != m_sessionMuted.cend()) {
-        return it.value();
+    if (const auto v = sessionValueForKey(
+            m_sessionMuted, sessionMapKeys(key, m_pw->graph(),
+                                           [this](const pw::Node &n) { return propsOf(n); },
+                                           [this](const pw::Node &n) { return isOwnStream(n); }))) {
+        return *v;
     }
     const AppRule *older = olderJavaRule(key);
     return older && older->muted;
