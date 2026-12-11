@@ -2,7 +2,8 @@
 
 Other programs control a running Rostrum through the `rostrum` command or the D-Bus interface
 `dev.getrostrum.Rostrum1`. Use them for Stream Deck and OpenDeck keys, KDE Connect commands,
-keyboard daemons and scripts. This page lists everything both offer. [Stability](#stability)
+keyboard daemons and scripts. The command line covers the common controls; D-Bus adds the rest
+(per-mix steps, bus lists, properties, holds, and change signals). [Stability](#stability)
 says what can change between versions.
 
 This page is the reference for both. [data/dev.getrostrum.Rostrum1.xml](../data/dev.getrostrum.Rostrum1.xml)
@@ -44,6 +45,13 @@ exits.
 | `--list-actions` | `id`, tab, name, for every action | `ListActions` |
 | `--list-buses` | `id`, tab, level (two decimals), tab, `muted` or `unmuted`, tab, name | `ListBuses` |
 | `--no-start` | Only talk to a running Rostrum: exit with status 2 instead of starting one | |
+
+D-Bus only (no matching flag): `StepBusVolume`, `ToggleBusInMix`, `ListBusLevels`, `ListBusChat`,
+`SetBusMuted`, `ToggleBusMuted`, `SetMicFilters`, `PressAction`, `ReleaseAction`, every property
+(`Connected`, `ChatMic`, `PerMixLevels`, and the rest), and the `BusLevelsChanged` /
+`BusChatChanged` signals. Use `--action` for toggles that have a hotkey id (`mute_bus_<id>`,
+`toggle_mic_filters`, …). `--list-buses` prints Stream levels only; Headphones, destination and
+voice-chat rows need `ListBusLevels` / `ListBusChat`.
 
 `<level>` is a number from 0 to 1, or a percentage: `game=0.8` and `game=80%` are the same. Mic gain
 goes to 1.5 (`mic=150%`).

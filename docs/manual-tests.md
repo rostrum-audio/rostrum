@@ -188,7 +188,8 @@ directory containing `pipewire/client.conf.d/50-rostrum.conf`, then run
 6. Next. On Startup, turn on "Launch Rostrum at login":
    `~/.config/autostart/dev.getrostrum.Rostrum.desktop` appears at once.
 7. Next. On Privacy and Updates, "Ask me after a crash" is selected. Press See an Example Report:
-   it shows your distribution, desktop and versions, and no user name, path or device name.
+   it shows your distribution, desktop and versions; no user name, path, device name or installation
+   ID. An empty `user.geo` may be present (stops Sentry looking up a city from the upload IP).
    Pick Never send. The update switches match how this copy was installed (test 14).
 8. Next. On OBS, with OBS installed and running: the step says whether OBS records Rostrum, and
    the footer offers Skip Setup and Next. Press Set Up OBS…: a spinner shows while Rostrum creates its
@@ -374,8 +375,8 @@ audio; `kill -SEGV` makes it crash, and the buses stay up, as in test 6.
 3. Start Rostrum again. `~/.local/state/rostrum/crashes/crash-<time>-0.envelope` appears (mode
    0600, folder 0700), nothing reaches the server, and after a moment Rostrum asks to send the
    report. Press Show the Report: the JSON has the signal, frames with `package` file names and
-   addresses, and the versions. It contains no `user`, no `/home` path, no device name, no
-   registers and no timestamp.
+   addresses, and the versions. It has empty `user.geo` (no installation ID, no city), and no
+   `/home` path, device name, registers or timestamp.
 4. Press Don't Send: the file is deleted, and the next start does not ask again.
 5. Crash again and answer Send Report. The server receives one envelope with an `X-Sentry-Auth`
    header, no cookie, and exactly the JSON the dialog showed; the file is deleted. With the
@@ -810,7 +811,7 @@ No physical deck is needed for the install checks.
 2. Record the plugins and profiles before pressing Install. If Rostrum's plugin is already
    installed, back up only `dev.getrostrum.Rostrum.sdPlugin` outside the plugins folder first.
    Press Install: only that directory is created under the selected config's `plugins` folder.
-   It contains `manifest.json` (Version 1.4.1, eight actions), executable `plugin.sh`, `plugin.py`,
+   It contains `manifest.json` (Version 1.6.0, eight actions), executable `plugin.sh`, `plugin.py`,
    `dbus_client.py`, `inspector.html`, the two cue sounds in `sounds/`, and sixteen SVG icons in
    `images/`. None is a symlink into a checkout or an AppImage mount. Other plugins and profiles
    remain unchanged. Stop OpenDeck during the comparison so its own writes do not obscure the
@@ -860,8 +861,8 @@ No physical deck is needed for the install checks.
 8. Update notice, in a test instance with its own config. Install plugin 1.3.0 into the selected
    OpenDeck config (an older Rostrum's bundle, or `Version` in its `manifest.json` edited to
    1.3.0), then start Rostrum.
-   - About 10 seconds after start, one "OpenDeck plugin update" notice names 1.4.1 and 1.3.0.
-     Quit and start Rostrum again: no second notice (`[opendeck] notified_version` is 1.4.1).
+   - About 10 seconds after start, one "OpenDeck plugin update" notice names 1.6.0 and 1.3.0.
+     Quit and start Rostrum again: no second notice (`[opendeck] notified_version` is 1.6.0).
    - Clear `notified_version`, start again, and press Update on the notice: the plugin is
      replaced, and a follow-up notice says to restart OpenDeck.
    - Repeat with the installed copy back at 1.3.0, and click the notice body instead: Rostrum's

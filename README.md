@@ -53,9 +53,9 @@
 - 🛟 **Safe by design.** The virtual devices live in PipeWire, so audio keeps flowing if Rostrum
   quits or crashes.
 - 🔒 **Private crash reports, your call.** In official builds, Rostrum asks after a crash before
-  sending anything to Sentry. A report holds only the crash location and software versions: no
-  names, paths, device names or IDs. You can read the exact report first. See
-  [docs/privacy.md](docs/privacy.md).
+  sending anything to Sentry. A report holds the crash location and software versions; names,
+  paths, device names and installation IDs are stripped before send. You can read the exact
+  report first. See [docs/privacy.md](docs/privacy.md).
 - ⬆️ **Optional updates.** When enabled, a daily check contacts getrostrum.dev and GitHub.
   AppImages can automatically download and replace themselves after checking the release checksum,
   or wait for Install; checking and automatic installation have separate settings. Source installs are rebuilt manually;

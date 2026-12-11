@@ -284,7 +284,15 @@ void Updater::finishDownload()
         failDownload(reply->errorString());
         return;
     }
-    m_part.write(reply->readAll());
+    // readyRead may not have drained the last buffered bytes; hash them too or the checksum fails.
+    const QByteArray leftover = reply->readAll();
+    if (!leftover.isEmpty()) {
+        m_hash.addData(leftover);
+        if (m_part.write(leftover) != leftover.size()) {
+            failDownload(m_part.errorString());
+            return;
+        }
+    }
     reply->deleteLater();
     m_reply = nullptr;
     m_part.close();
