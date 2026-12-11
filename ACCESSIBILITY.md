@@ -62,6 +62,11 @@ destination buttons draw a focus ring. A keyboard-only run (F6 to the page, Tab 
 Page Down twice, M, 2, Ctrl+S) is part of the smoke tests in
 [docs/manual-tests.md](docs/manual-tests.md).
 
+After the Mixer and Settings redesign, those pages stay keyboard-navigable: F6 still moves between
+header, sidebar and page (`Main.qml`); Mixer faders and destinations use `StrongFocus` and a visible
+ring (`Fader.qml`, `MixFaders.qml`, `BusStrip.qml`); Settings keeps Kirigami FormCard tab order, and
+Hotkeys still accept Tab and Backspace (`HotkeyList.qml`).
+
 | Where | Key | Action |
 | --- | --- | --- |
 | Any page | F6 / Shift+F6 | Move focus between the header, the sidebar and the page |

@@ -4,8 +4,9 @@
  * realtime thread, which runs every other node in the graph one after another, headphones
  * included. On a busy desktop one RNNoise frame can take several milliseconds (its model is
  * about 1 MB and falls out of the CPU cache), and a cycle that waited for it made every device
- * crackle. run() hands each finished frame to the worker and plays out the frame before it, so
- * the dry path includes both this queue delay and RNNoise's internal delay. At cycles of
+ * crackle. run() hands each finished frame to the worker and plays out the frame from two frames
+ * earlier (QUEUE_FRAMES), and the dry path is delayed further by MODEL_FRAMES so Strength below
+ * 100% stays in time: 40 ms total with bundled RNNoise 0.2, 30 ms with system 0.1. At cycles of
  * up to 512 samples every frame is queued at least one cycle before it is played. A frame the
  * worker has not finished by then goes out without noise removal, and the worker logs how many
  * did, at most once every 10 s. Where a frame is due in the same run() call that queued it

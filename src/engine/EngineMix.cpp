@@ -13,6 +13,9 @@ namespace rostrum::engine {
 
 namespace {
 constexpr qint64 kLinkRetryMs = 3000;
+// Put an outside volume/mute change back at most once a second. Continuous polling is unnecessary:
+// BusLevelsChanged already reports the scene values, and a single-shot recheck covers a quiet
+// outside mixer that stays connected and sends nothing more inside that window.
 constexpr qint64 kVolumeResendMs = 1000;
 constexpr int kFeedHandoffBackstopMs = 250;
 constexpr double kMicMaxGain = 1.5;
@@ -1321,7 +1324,7 @@ void Engine::reconcileVolumes()
             sentSame = qFuzzyCompare(sent.volumes.at(i) + 1.0f, want.at(i) + 1.0f);
         }
         // Something else (WirePlumber's state restore, another mixer) may change our nodes;
-        // the scene wins, but at most once per second so two tools cannot spin.
+        // the scene wins, but at most once per second so two tools cannot spin (see kVolumeResendMs).
         bool reportedDiffers = !n->volumes.isEmpty() && n->muted != mute;
         for (qsizetype i = 0; i < n->volumes.size(); ++i) {
             reportedDiffers = reportedDiffers || qAbs(n->volumes.at(i) - want.value(i, want.last())) > 0.001f;
@@ -1330,7 +1333,8 @@ void Engine::reconcileVolumes()
             // Within the second, nothing may happen in PipeWire again to bring Rostrum back here
             // (another mixer stays connected and quiet), so look again when the second is up.
             // Right after a send this is usually PipeWire not having reported it yet; the look
-            // then finds the node matching and sends nothing.
+            // then finds the node matching and sends nothing. ListBusLevels / BusLevelsChanged keep
+            // showing the scene the whole time.
             recheckVolumesIn(kVolumeResendMs - sent.when.elapsed());
             return;
         }
