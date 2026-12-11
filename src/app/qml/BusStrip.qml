@@ -124,17 +124,25 @@ QQC2.Control {
                 text: strip.name
                 maximumLength: 40
                 Accessible.name: i18nc("@label accessible", "%1 name", strip.name)
+                function finishRename(save) {
+                    if (!strip.editing)
+                        return
+                    if (save)
+                        Mixer.rename(strip.busId, text)
+                    strip.editing = false
+                }
                 onVisibleChanged: if (visible) {
                     text = strip.name
                     selectAll()
                     forceActiveFocus()
                 }
-                onAccepted: {
-                    Mixer.rename(strip.busId, text)
-                    strip.editing = false
+                onAccepted: finishRename(true)
+                Keys.onEscapePressed: event => {
+                    finishRename(false)
+                    event.accepted = true
                 }
-                Keys.onEscapePressed: strip.editing = false
-                onActiveFocusChanged: if (!activeFocus) strip.editing = false
+                // Tabbing or clicking away keeps the typed name; Escape alone cancels.
+                onActiveFocusChanged: if (!activeFocus) finishRename(true)
             }
             QQC2.Label {
                 visible: strip.isInput && Mixer.chatMicActive && !strip.editing
@@ -234,6 +242,7 @@ QQC2.Control {
                 to: 1.5
                 value: strip.volume
                 dimmed: strip.muted || strip.dimmed
+                stripKeys: false
                 accessibleName: i18nc("@label accessible", "%1 gain", strip.name)
                 onEdited: v => Mixer.setVolume(strip.busId, v)
                 onMuteRequested: Mixer.toggleMuted(strip.busId)

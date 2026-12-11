@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: rostrum 0.4.0\n"
+"Project-Id-Version: rostrum 0.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rostrum-audio/rostrum/issues\n"
-"POT-Creation-Date: 2026-11-25 13:13-0500\n"
+"POT-Creation-Date: 2026-12-10 22:10-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -178,151 +178,151 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: src/app/Apps.cpp:60
+#: src/app/Apps.cpp:61
 #, kde-format
 msgctxt "@info kind of app"
 msgid "a game"
 msgstr ""
 
-#: src/app/Apps.cpp:62
+#: src/app/Apps.cpp:63
 #, kde-format
 msgctxt "@info kind of app"
 msgid "a voice chat app"
 msgstr ""
 
-#: src/app/Apps.cpp:64
+#: src/app/Apps.cpp:65
 #, kde-format
 msgctxt "@info kind of app"
 msgid "a music player"
 msgstr ""
 
-#: src/app/Apps.cpp:66
+#: src/app/Apps.cpp:67
 #, kde-format
 msgctxt "@info kind of app"
 msgid "a stream alerts tool"
 msgstr ""
 
-#: src/app/Apps.cpp:68
+#: src/app/Apps.cpp:69
 #, kde-format
 msgctxt "@info kind of app"
 msgid "a desktop app"
 msgstr ""
 
-#: src/app/Apps.cpp:79
+#: src/app/Apps.cpp:80
 #, kde-format
 msgctxt "@info kind of app, plural"
 msgid "games"
 msgstr ""
 
-#: src/app/Apps.cpp:81
+#: src/app/Apps.cpp:82
 #, kde-format
 msgctxt "@info kind of app, plural"
 msgid "voice chat"
 msgstr ""
 
-#: src/app/Apps.cpp:83
+#: src/app/Apps.cpp:84
 #, kde-format
 msgctxt "@info kind of app, plural"
 msgid "music players"
 msgstr ""
 
-#: src/app/Apps.cpp:85
+#: src/app/Apps.cpp:86
 #, kde-format
 msgctxt "@info kind of app, plural"
 msgid "stream alerts"
 msgstr ""
 
-#: src/app/Apps.cpp:87
+#: src/app/Apps.cpp:88
 #, kde-format
 msgctxt "@info kind of app, plural"
 msgid "desktop apps"
 msgstr ""
 
-#: src/app/Apps.cpp:101
+#: src/app/Apps.cpp:102
 #, kde-format
 msgctxt "@info"
 msgid "Chose its own output in its settings, so Rostrum leaves it there"
 msgstr ""
 
-#: src/app/Apps.cpp:102
+#: src/app/Apps.cpp:103
 #, kde-format
 msgctxt "@info"
 msgid "Audio tools, OBS and screen readers are never assigned automatically"
 msgstr ""
 
-#: src/app/Apps.cpp:106
+#: src/app/Apps.cpp:107
 #, kde-format
 msgctxt "@info %1 is a kind of app"
 msgid "Recognised as %1"
 msgstr ""
 
-#: src/app/Apps.cpp:108
+#: src/app/Apps.cpp:109
 #, kde-format
 msgctxt "@info"
 msgid "Steam game"
 msgstr ""
 
-#: src/app/Apps.cpp:110
+#: src/app/Apps.cpp:111
 #, kde-format
 msgctxt "@info"
 msgid "Windows game under Wine or Proton"
 msgstr ""
 
-#: src/app/Apps.cpp:112
+#: src/app/Apps.cpp:113
 #, kde-format
 msgctxt "@info %1 is a kind of app"
 msgid "The app reports itself as %1"
 msgstr ""
 
-#: src/app/Apps.cpp:114
+#: src/app/Apps.cpp:115
 #, kde-format
 msgctxt "@info %1 is a kind of app"
 msgid "Its app menu entry lists it as %1"
 msgstr ""
 
-#: src/app/Apps.cpp:116
+#: src/app/Apps.cpp:117
 #, kde-format
 msgctxt "@info"
 msgid "Plays through a game audio engine"
 msgstr ""
 
-#: src/app/Apps.cpp:204
+#: src/app/Apps.cpp:205
 #, kde-format
 msgctxt "@info %1 is why Rostrum recognised the app"
 msgid "%1. Automatic assignment is off."
 msgstr ""
 
-#: src/app/Apps.cpp:206
+#: src/app/Apps.cpp:207
 #, kde-format
 msgctxt "@info %1 is why Rostrum recognised the app"
 msgid "%1. You took it off its bus."
 msgstr ""
 
-#: src/app/Apps.cpp:209
+#: src/app/Apps.cpp:210
 #, kde-format
 msgctxt "@info %1 is why Rostrum recognised the app, %2 a kind of app"
 msgid "%1. No bus receives %2 yet."
 msgstr ""
 
-#: src/app/Apps.cpp:246
+#: src/app/Apps.cpp:248
 #, kde-format
 msgctxt "@info rule last seen"
 msgid "Playing now"
 msgstr ""
 
-#: src/app/Apps.cpp:248
+#: src/app/Apps.cpp:250
 #, kde-format
 msgctxt "@info rule last seen, %1 is a relative time"
 msgid "Last seen %1"
 msgstr ""
 
-#: src/app/Apps.cpp:251
+#: src/app/Apps.cpp:253
 #, kde-format
 msgctxt "@info rule last seen"
 msgid "Not seen yet"
 msgstr ""
 
-#: src/app/Apps.cpp:375
+#: src/app/Apps.cpp:380
 #, kde-format
 msgid "A rule for “%1” already exists."
 msgstr ""
@@ -428,86 +428,86 @@ msgstr ""
 msgid "Could not reach Rostrum: %1"
 msgstr ""
 
-#: src/app/DBusControl.cpp:207 src/app/DBusControl.cpp:229
+#: src/app/DBusControl.cpp:240 src/app/DBusControl.cpp:262
 #, kde-format
 msgid "There is no action “%1”."
 msgstr ""
 
-#: src/app/DBusControl.cpp:219
+#: src/app/DBusControl.cpp:252
 #, kde-format
 msgid "“%1” acts while held. Use PressAction and ReleaseAction instead."
 msgstr ""
 
-#: src/app/DBusControl.cpp:224
+#: src/app/DBusControl.cpp:257
 #, kde-format
 msgid "There is no scene %1."
 msgstr ""
 
-#: src/app/DBusControl.cpp:227 src/app/DBusControl.cpp:262
-#: src/app/DBusControl.cpp:297 src/app/DBusControl.cpp:316
-#: src/app/DBusControl.cpp:337 src/app/DBusControl.cpp:390
+#: src/app/DBusControl.cpp:260 src/app/DBusControl.cpp:295
+#: src/app/DBusControl.cpp:337 src/app/DBusControl.cpp:356
+#: src/app/DBusControl.cpp:377 src/app/DBusControl.cpp:434
 #, kde-format
 msgid "The live scene has no bus “%1”."
 msgstr ""
 
-#: src/app/DBusControl.cpp:247
+#: src/app/DBusControl.cpp:280
 #, kde-format
 msgid "There is no scene called “%1”."
 msgstr ""
 
-#: src/app/DBusControl.cpp:267 src/app/DBusControl.cpp:340
-#: src/app/DBusControl.cpp:393
+#: src/app/DBusControl.cpp:300 src/app/DBusControl.cpp:380
+#: src/app/DBusControl.cpp:437
 #, kde-format
 msgid "“%1” cannot send to voice chat."
 msgstr ""
 
-#: src/app/DBusControl.cpp:270 src/app/DBusControl.cpp:346
+#: src/app/DBusControl.cpp:303 src/app/DBusControl.cpp:386
 #, kde-format
 msgid "The mic has one level."
 msgstr ""
 
-#: src/app/DBusControl.cpp:271 src/app/DBusControl.cpp:347
+#: src/app/DBusControl.cpp:304 src/app/DBusControl.cpp:387
 #, kde-format
 msgid "The %1 master has one level."
 msgstr ""
 
-#: src/app/DBusControl.cpp:276
+#: src/app/DBusControl.cpp:309
 #, kde-format
 msgid "The volume for “%1” must be between 0 and %2."
 msgstr ""
 
-#: src/app/DBusControl.cpp:343
+#: src/app/DBusControl.cpp:383
 #, kde-format
 msgid "The mix must be “stream”, “phones”, “chat” or “both”, not “%1”."
 msgstr ""
 
-#: src/app/DBusControl.cpp:349
+#: src/app/DBusControl.cpp:389
 #, kde-format
 msgid "The step must be between -1 and 1."
 msgstr ""
 
-#: src/app/DBusControl.cpp:352
+#: src/app/DBusControl.cpp:392
 #, kde-format
 msgid "This system has one level per bus, so “%1” cannot move one mix alone."
 msgstr ""
 
-#: src/app/DBusControl.cpp:396
+#: src/app/DBusControl.cpp:440
 #, kde-format
 msgid "The mix must be “stream”, “phones” or “chat”, not “%1”."
 msgstr ""
 
-#: src/app/DBusControl.cpp:399
+#: src/app/DBusControl.cpp:443
 #, kde-format
 msgid "“%1” is not a playback bus, so it has no destination."
 msgstr ""
 
-#: src/app/DBusControl.cpp:452
+#: src/app/DBusControl.cpp:501
 #, kde-format
 msgctxt "@label master fader"
 msgid "Stream"
 msgstr ""
 
-#: src/app/DBusControl.cpp:454
+#: src/app/DBusControl.cpp:503
 #, kde-format
 msgctxt "@label master fader"
 msgid "Headphones"
@@ -807,40 +807,40 @@ msgctxt "@item undo step"
 msgid "Changes"
 msgstr ""
 
-#: src/app/Hotkeys.cpp:185
+#: src/app/Hotkeys.cpp:192
 #, kde-format
 msgid ""
 "This desktop offers no global shortcuts. It works while Rostrum's window is "
 "focused."
 msgstr ""
 
-#: src/app/Hotkeys.cpp:253
+#: src/app/Hotkeys.cpp:260
 #, kde-format
 msgctxt "@info shortcut owner: component, action"
 msgid "%1, %2"
 msgstr ""
 
-#: src/app/Hotkeys.cpp:262
+#: src/app/Hotkeys.cpp:269
 #, kde-format
 msgid ""
 "The desktop already uses this shortcut (%1). It works only while Rostrum is "
 "focused."
 msgstr ""
 
-#: src/app/Hotkeys.cpp:272
+#: src/app/Hotkeys.cpp:279
 #, kde-format
 msgid ""
 "The desktop refused this shortcut. It works only while Rostrum is focused."
 msgstr ""
 
-#: src/app/Hotkeys.cpp:382
+#: src/app/Hotkeys.cpp:397
 #, kde-format
 msgid ""
 "The desktop did not allow global shortcuts. It works only while Rostrum is "
 "focused."
 msgstr ""
 
-#: src/app/Hotkeys.cpp:409
+#: src/app/Hotkeys.cpp:424
 #, kde-format
 msgid ""
 "The desktop did not bind this shortcut. It works only while Rostrum is "
@@ -2210,31 +2210,31 @@ msgid ""
 "outputs stopped."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:45
+#: src/app/OpenDeckSetup.cpp:52
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "Choose an OpenDeck installation"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:47
+#: src/app/OpenDeckSetup.cpp:54
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "Native OpenDeck"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:49
+#: src/app/OpenDeckSetup.cpp:56
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "Flatpak OpenDeck"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:50
+#: src/app/OpenDeckSetup.cpp:57
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "Custom plugins folder"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:64
+#: src/app/OpenDeckSetup.cpp:71
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2242,7 +2242,7 @@ msgid ""
 "location."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:68
+#: src/app/OpenDeckSetup.cpp:75
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2250,27 +2250,27 @@ msgid ""
 "plugin."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:70
+#: src/app/OpenDeckSetup.cpp:77
 #, kde-format
 msgctxt "@info"
 msgid ""
 "OpenDeck not found. Install and open OpenDeck, or choose its plugins folder."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:73
+#: src/app/OpenDeckSetup.cpp:80
 #, kde-format
 msgctxt "@info"
 msgid ""
 "Python 3 was not found. Install python3 before installing the Rostrum plugin."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:76
+#: src/app/OpenDeckSetup.cpp:83
 #, kde-format
 msgctxt "@info"
 msgid "Plugin absent. Install the bundled Rostrum plugin into %1."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:79
+#: src/app/OpenDeckSetup.cpp:86
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2278,13 +2278,13 @@ msgid ""
 "updating it, then drag a Rostrum action onto a key. Plugins folder: %1"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:83
+#: src/app/OpenDeckSetup.cpp:90
 #, kde-format
 msgctxt "@info"
 msgid "The bundled copy is newer. Update the Rostrum plugin in %1."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:87
+#: src/app/OpenDeckSetup.cpp:94
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2293,7 +2293,7 @@ msgid ""
 "dev.getrostrum.Rostrum.sdPlugin folder from %1, then press Install."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:94
+#: src/app/OpenDeckSetup.cpp:101
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2301,80 +2301,80 @@ msgid ""
 "plugin in %1."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:105
+#: src/app/OpenDeckSetup.cpp:112
 #, kde-format
 msgctxt "@action:button"
 msgid "Get OpenDeck"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:107 src/app/qml/Banners.qml:145
+#: src/app/OpenDeckSetup.cpp:114 src/app/qml/Banners.qml:145
 #, kde-format
 msgctxt "@action:button"
 msgid "Install"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:109
+#: src/app/OpenDeckSetup.cpp:116
 #, kde-format
 msgctxt "@action:button"
 msgid "Update"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:111
+#: src/app/OpenDeckSetup.cpp:118
 #, kde-format
 msgctxt "@action:button"
 msgid "Repair"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:113
+#: src/app/OpenDeckSetup.cpp:120
 #, kde-format
 msgctxt "@action:button"
 msgid "Installed"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:115
+#: src/app/OpenDeckSetup.cpp:122
 #, kde-format
 msgctxt "@action:button"
 msgid "Installed (newer)"
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:182
+#: src/app/OpenDeckSetup.cpp:189
 #, kde-format
 msgctxt "@info"
 msgid "Could not open the OpenDeck website."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:200
+#: src/app/OpenDeckSetup.cpp:207
 #, kde-format
 msgctxt "@info"
 msgid ""
 "Plugin installed. Restart OpenDeck, then drag a Rostrum action onto a key."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:201
+#: src/app/OpenDeckSetup.cpp:208
 #, kde-format
 msgctxt "@info"
 msgid "The plugin already matches this release. Nothing was changed."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:204
+#: src/app/OpenDeckSetup.cpp:211
 #, kde-format
 msgctxt "@info"
 msgid "Choose an OpenDeck installation or plugins folder first."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:208
+#: src/app/OpenDeckSetup.cpp:215
 #, kde-format
 msgctxt "@info"
 msgid "The plugins folder is missing or could not be created: %1."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:211
+#: src/app/OpenDeckSetup.cpp:218
 #, kde-format
 msgctxt "@info"
 msgid "Python 3 was not found. Install python3 and try again."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:215
+#: src/app/OpenDeckSetup.cpp:222
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2382,14 +2382,14 @@ msgid ""
 "replaced."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:219
+#: src/app/OpenDeckSetup.cpp:226
 #, kde-format
 msgctxt "@info"
 msgid ""
 "The plugin destination is a link or is not a folder: %1. It was not replaced."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:224
+#: src/app/OpenDeckSetup.cpp:231
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2397,13 +2397,13 @@ msgid ""
 "plugin was not replaced."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:229
+#: src/app/OpenDeckSetup.cpp:236
 #, kde-format
 msgctxt "@info"
 msgid "Could not replace the plugin at %1. The previous copy was kept."
 msgstr ""
 
-#: src/app/OpenDeckSetup.cpp:234
+#: src/app/OpenDeckSetup.cpp:241
 #, kde-format
 msgctxt "@info"
 msgid ""
@@ -2938,61 +2938,61 @@ msgctxt "@info assigned by hand"
 msgid "Manual"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:36
+#: src/app/qml/AppRow.qml:38
 #, kde-format
 msgctxt "@info"
 msgid "matched by binary"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:37
+#: src/app/qml/AppRow.qml:39
 #, kde-format
 msgctxt "@info"
 msgid "matched by Java program"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:38
+#: src/app/qml/AppRow.qml:40
 #, kde-format
 msgctxt "@info"
 msgid "matched by name"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:69 src/app/qml/AppRow.qml:208
+#: src/app/qml/AppRow.qml:71 src/app/qml/AppRow.qml:210
 #, kde-format
 msgctxt "@info"
 msgid "Unassigned"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:85
+#: src/app/qml/AppRow.qml:87
 #, kde-format
 msgctxt "@info accessible: app on bus"
 msgid "%1, on %2"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:86
+#: src/app/qml/AppRow.qml:88
 #, kde-format
 msgctxt "@info accessible"
 msgid "%1, unassigned"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:154
+#: src/app/qml/AppRow.qml:156
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Rostrum put it here. Move it, or turn on Always, to decide yourself."
 msgstr ""
 
-#: src/app/qml/AppRow.qml:156 src/app/qml/AppRow.qml:248
+#: src/app/qml/AppRow.qml:158 src/app/qml/AppRow.qml:250
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "New launches go to this bus too"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:157 src/app/qml/AppRow.qml:250
+#: src/app/qml/AppRow.qml:159 src/app/qml/AppRow.qml:252
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Only this launch goes to this bus"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:173 src/app/qml/BusStrip.qml:225
+#: src/app/qml/AppRow.qml:175 src/app/qml/BusStrip.qml:233
 #: src/app/qml/CompactView.qml:131 src/app/qml/DeviceList.qml:245
 #: src/app/qml/MasterFader.qml:134
 #, kde-format
@@ -3000,82 +3000,82 @@ msgctxt "@label accessible"
 msgid "%1 level"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:185
+#: src/app/qml/AppRow.qml:187
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "Assign %1 to a bus"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:236
+#: src/app/qml/AppRow.qml:238
 #, kde-format
 msgctxt "@option:check always send this app to its bus"
 msgid "Always"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:245
+#: src/app/qml/AppRow.qml:247
 #, kde-format
 msgctxt "@option:check accessible"
 msgid "Always send %1 to %2"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:249
+#: src/app/qml/AppRow.qml:251
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Make it a rule, so it lands here even before Rostrum starts"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:255 src/app/qml/CompactView.qml:145
+#: src/app/qml/AppRow.qml:257 src/app/qml/CompactView.qml:145
 #: src/app/qml/MasterFader.qml:83
 #, kde-format
 msgctxt "@action:button"
 msgid "Unmute"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:255 src/app/qml/CompactView.qml:145
+#: src/app/qml/AppRow.qml:257 src/app/qml/CompactView.qml:145
 #: src/app/qml/MasterFader.qml:83
 #, kde-format
 msgctxt "@action:button"
 msgid "Mute"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:265
+#: src/app/qml/AppRow.qml:267
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "Mute %1"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:268
+#: src/app/qml/AppRow.qml:270
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Mute this app"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:269
+#: src/app/qml/AppRow.qml:271
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Muted. Saved with its rule in this scene."
 msgstr ""
 
-#: src/app/qml/AppRow.qml:270
+#: src/app/qml/AppRow.qml:272
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Muted until Rostrum quits"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:286 src/app/qml/CompactView.qml:110
+#: src/app/qml/AppRow.qml:288 src/app/qml/CompactView.qml:110
 #: src/app/qml/MasterFader.qml:107
 #, kde-format
 msgctxt "@label accessible"
 msgid "%1 volume"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:288
+#: src/app/qml/AppRow.qml:290
 #, kde-format
 msgctxt "@info:tooltip percent"
 msgid "%1%"
 msgstr ""
 
-#: src/app/qml/AppRow.qml:297
+#: src/app/qml/AppRow.qml:299
 #, kde-format
 msgctxt "@info %1 is a device or program, e.g. Easy Effects Sink, %2 a bus"
 msgid ""
@@ -3083,7 +3083,7 @@ msgid ""
 "meter, fader and mute do not reach it."
 msgstr ""
 
-#: src/app/qml/AppRow.qml:300
+#: src/app/qml/AppRow.qml:302
 #, kde-format
 msgctxt "@action:button"
 msgid "Move Back"
@@ -3413,13 +3413,13 @@ msgctxt "@label accessible"
 msgid "%1 name"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:141
+#: src/app/qml/BusStrip.qml:149
 #, kde-format
 msgctxt "@info:status"
 msgid "Chat Mic"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:146
+#: src/app/qml/BusStrip.qml:154
 #, kde-format
 msgctxt "@info:tooltip"
 msgid ""
@@ -3427,291 +3427,291 @@ msgid ""
 "chat"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:162 src/app/qml/CompactView.qml:45
+#: src/app/qml/BusStrip.qml:170 src/app/qml/CompactView.qml:45
 #: src/app/qml/MasterFader.qml:73
 #, kde-format
 msgctxt "@info:status"
 msgid "Muted"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:163 src/app/qml/CompactView.qml:46
+#: src/app/qml/BusStrip.qml:171 src/app/qml/CompactView.qml:46
 #, kde-format
 msgctxt "@info:status"
 msgid "Dimmed by solo"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:164 src/app/qml/CompactView.qml:47
+#: src/app/qml/BusStrip.qml:172 src/app/qml/CompactView.qml:47
 #, kde-format
 msgctxt "@info:status"
 msgid "Solo"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:165
+#: src/app/qml/BusStrip.qml:173
 #, kde-format
 msgctxt "@info:status turned down while someone speaks"
 msgid "Ducked"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:166 src/app/qml/MicButton.qml:116
+#: src/app/qml/BusStrip.qml:174 src/app/qml/MicButton.qml:116
 #, kde-format
 msgctxt "@label"
 msgid "Gain"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:237
+#: src/app/qml/BusStrip.qml:246
 #, kde-format
 msgctxt "@label accessible"
 msgid "%1 gain"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:274
+#: src/app/qml/BusStrip.qml:283
 #, kde-format
 msgctxt "@label accessible"
 msgid "%1 balance"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:278
+#: src/app/qml/BusStrip.qml:287
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Balance: %1. Double-click to centre."
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:293
+#: src/app/qml/BusStrip.qml:302
 #, kde-format
 msgctxt "@action:button short for mute"
 msgid "M"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:296 src/app/qml/CompactView.qml:149
+#: src/app/qml/BusStrip.qml:305 src/app/qml/CompactView.qml:149
 #: src/app/qml/MasterFader.qml:87
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "%1 mute"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:297
+#: src/app/qml/BusStrip.qml:306
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Unmute (M)"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:297
+#: src/app/qml/BusStrip.qml:306
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Mute (M)"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:303
+#: src/app/qml/BusStrip.qml:312
 #, kde-format
 msgctxt "@action:button short for solo"
 msgid "S"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:306
+#: src/app/qml/BusStrip.qml:315
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "%1 solo"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:307
+#: src/app/qml/BusStrip.qml:316
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Solo (S). Not saved in the scene."
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:314
+#: src/app/qml/BusStrip.qml:323
 #, kde-format
 msgctxt "@action:button short for mic filters (effects)"
 msgid "FX"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:317
+#: src/app/qml/BusStrip.qml:326
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "Studio Voice"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:319
+#: src/app/qml/BusStrip.qml:328
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Studio Voice on (FX). Right-click to set it up."
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:320
+#: src/app/qml/BusStrip.qml:329
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Studio Voice off (FX). Right-click to set it up."
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:347
+#: src/app/qml/BusStrip.qml:356
 #, kde-format
 msgctxt "@option:check"
 msgid "Include in Twitch VOD"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:348 src/app/qml/BusStrip.qml:576
+#: src/app/qml/BusStrip.qml:357 src/app/qml/BusStrip.qml:585
 #, kde-format
 msgctxt "@label:accessible"
 msgid "%1: Include in Twitch VOD"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:370
+#: src/app/qml/BusStrip.qml:379
 #, kde-format
 msgctxt "@option:check"
 msgid "Voice chat"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:371 src/app/qml/BusStrip.qml:587
+#: src/app/qml/BusStrip.qml:380 src/app/qml/BusStrip.qml:596
 #, kde-format
 msgctxt "@label:accessible"
 msgid "%1: Voice chat"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:379
+#: src/app/qml/BusStrip.qml:388
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Send this bus to Rostrum Chat Mic, which Discord and games record"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:380
+#: src/app/qml/BusStrip.qml:389
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Voice chat would hear itself: this bus plays your voice chat"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:414
+#: src/app/qml/BusStrip.qml:423
 #, kde-format
 msgctxt "@action:button more apps"
 msgid "+%1 more"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:428
+#: src/app/qml/BusStrip.qml:437
 #, kde-format
 msgctxt "@info placeholder"
 msgid "Drop an app here"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:451
+#: src/app/qml/BusStrip.qml:460
 #, kde-format
 msgctxt "@action:button"
 msgid "Sidetone"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:458
+#: src/app/qml/BusStrip.qml:467
 #, kde-format
 msgctxt "@action:button accessible"
 msgid "Show sidetone"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:480
+#: src/app/qml/BusStrip.qml:489
 #, kde-format
 msgctxt "@info:status sidetone"
 msgid "On"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:480
+#: src/app/qml/BusStrip.qml:489
 #, kde-format
 msgctxt "@info:status sidetone"
 msgid "Off"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:488
+#: src/app/qml/BusStrip.qml:497
 #, kde-format
 msgctxt "@option:check"
 msgid "On"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:492
+#: src/app/qml/BusStrip.qml:501
 #, kde-format
 msgctxt "@option:check accessible"
 msgid "Sidetone"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:502 src/app/qml/MicCheckCard.qml:132
+#: src/app/qml/BusStrip.qml:511 src/app/qml/MicCheckCard.qml:132
 #, kde-format
 msgctxt "@label accessible"
 msgid "Sidetone volume"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:533
+#: src/app/qml/BusStrip.qml:542
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Rename"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:538
+#: src/app/qml/BusStrip.qml:547
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Color…"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:544
+#: src/app/qml/BusStrip.qml:553
 #, kde-format
 msgctxt "@title:menu"
 msgid "Receives Automatically"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:548
+#: src/app/qml/BusStrip.qml:557
 #, kde-format
 msgctxt "@item:inmenu automatic bus"
 msgid "Games"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:549
+#: src/app/qml/BusStrip.qml:558
 #, kde-format
 msgctxt "@item:inmenu automatic bus"
 msgid "Voice Chat"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:550
+#: src/app/qml/BusStrip.qml:559
 #, kde-format
 msgctxt "@item:inmenu automatic bus"
 msgid "Music Players"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:551
+#: src/app/qml/BusStrip.qml:560
 #, kde-format
 msgctxt "@item:inmenu automatic bus"
 msgid "Stream Alerts"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:552
+#: src/app/qml/BusStrip.qml:561
 #, kde-format
 msgctxt "@item:inmenu automatic bus"
 msgid "Everything Else"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:553
+#: src/app/qml/BusStrip.qml:562
 #, kde-format
 msgctxt "@item:inmenu automatic bus"
 msgid "Nothing"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:567
+#: src/app/qml/BusStrip.qml:576
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Centre Balance"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:575
+#: src/app/qml/BusStrip.qml:584
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Include in Twitch VOD"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:586
+#: src/app/qml/BusStrip.qml:595
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Voice chat"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:599
+#: src/app/qml/BusStrip.qml:608
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Duplicate"
 msgstr ""
 
-#: src/app/qml/BusStrip.qml:607
+#: src/app/qml/BusStrip.qml:616
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Remove…"
@@ -3736,48 +3736,54 @@ msgctxt "@action:button"
 msgid "Full View"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:230
+#: src/app/qml/CompactView.qml:217
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Solo, Voice chat and Twitch VOD are in the full Mixer."
+msgstr ""
+
+#: src/app/qml/CompactView.qml:233
 #, kde-format
 msgid "Rostrum can't reach PipeWire."
 msgstr ""
 
-#: src/app/qml/CompactView.qml:236
+#: src/app/qml/CompactView.qml:239
 #, kde-format
 msgctxt "@action:button"
 msgid "Details"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:258
+#: src/app/qml/CompactView.qml:261
 #, kde-format
 msgctxt "@title:column compact view"
 msgid "Name"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:262
+#: src/app/qml/CompactView.qml:265
 #, kde-format
 msgctxt "@title:column compact view"
 msgid "Level"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:265
+#: src/app/qml/CompactView.qml:268
 #, kde-format
 msgctxt "@title:column compact view"
 msgid "Mute"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:270
+#: src/app/qml/CompactView.qml:273
 #, kde-format
 msgctxt "@title:column compact view"
 msgid "Routing"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:276 src/app/qml/MixerPage.qml:82
+#: src/app/qml/CompactView.qml:279 src/app/qml/MixerPage.qml:82
 #, kde-format
 msgctxt "@label master"
 msgid "Headphones"
 msgstr ""
 
-#: src/app/qml/CompactView.qml:287 src/app/qml/MixerPage.qml:95
+#: src/app/qml/CompactView.qml:290 src/app/qml/MixerPage.qml:95
 #, kde-format
 msgctxt "@label master"
 msgid "Stream"
@@ -4139,13 +4145,22 @@ msgctxt "@action:button accessible"
 msgid "Copy %1"
 msgstr ""
 
-#: src/app/qml/Fader.qml:160
+#: src/app/qml/Fader.qml:174
 #, kde-format
 msgctxt "@info:tooltip"
 msgid ""
 "%1\n"
 "Arrows: 1%  Page Up/Down: 10%  Double-click: reset\n"
 "M: mute  S: solo  1/2/3: Headphones/Stream/Both"
+msgstr ""
+
+#: src/app/qml/Fader.qml:176
+#, kde-format
+msgctxt "@info:tooltip"
+msgid ""
+"%1\n"
+"Arrows: 1%  Page Up/Down: 10%  Double-click: reset\n"
+"M: mute"
 msgstr ""
 
 #: src/app/qml/HeaderBar.qml:42
@@ -4935,31 +4950,43 @@ msgctxt "@label accessible"
 msgid "%1 stream level"
 msgstr ""
 
-#: src/app/qml/MixFaders.qml:145
+#: src/app/qml/MixFaders.qml:144
+#, kde-format
+msgctxt "@label strip fader"
+msgid "Headphones"
+msgstr ""
+
+#: src/app/qml/MixFaders.qml:154
+#, kde-format
+msgctxt "@label strip fader"
+msgid "Stream"
+msgstr ""
+
+#: src/app/qml/MixFaders.qml:177
 #, kde-format
 msgctxt "@action:button"
 msgid "Unlink"
 msgstr ""
 
-#: src/app/qml/MixFaders.qml:146
+#: src/app/qml/MixFaders.qml:178
 #, kde-format
 msgctxt "@action:button"
 msgid "Link Headphones and Stream"
 msgstr ""
 
-#: src/app/qml/MixFaders.qml:181
+#: src/app/qml/MixFaders.qml:213
 #, kde-format
 msgctxt "@label accessible"
 msgid "%1 voice chat"
 msgstr ""
 
-#: src/app/qml/MixFaders.qml:182
+#: src/app/qml/MixFaders.qml:228
 #, kde-format
-msgctxt "@label fader"
+msgctxt "@label strip fader"
 msgid "Voice chat"
 msgstr ""
 
-#: src/app/qml/MixFaders.qml:209
+#: src/app/qml/MixFaders.qml:249
 #, kde-format
 msgctxt "@action:button"
 msgid "%1: Mute sounds in voice chat"

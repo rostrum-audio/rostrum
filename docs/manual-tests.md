@@ -952,6 +952,9 @@ Needs a running Rostrum with the send path (PipeWire 1.4+, `spa-node-factory` lo
 6. Include Game in Twitch VOD and move only the Stream fader: the VOD mix follows Stream.
 7. Quit Rostrum without Rebuild Mix. `pw-dump` still lists `rostrum.game.phones` and
    `.stream`, and a tone into Game still reaches the masters at the saved levels.
+8. Optional: after a WirePlumber restart that outlasts the first send-port wait, the Mixer
+   shows a warning that PipeWire did not set up the level controls; after the same wait
+   again the banner clears and the two faders return (send-port retry).
 
 ## 35. Sounds in voice chat
 

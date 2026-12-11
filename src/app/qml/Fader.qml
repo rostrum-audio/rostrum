@@ -4,18 +4,23 @@ import org.kde.kirigami as Kirigami
 import Rostrum
 
 // Mixer fader. Up/Down 1%, Page Up/Down 10%, M mute, S solo, 1/2/3 destination, double-click
-// resets. The wheel adjusts it only when "scroll to adjust" is on.
+// resets. The wheel adjusts it only when "scroll to adjust" is on. Mic gain omits solo and
+// destination keys (stripKeys).
 QQC2.Slider {
     id: fader
 
     property string accessibleName
     property real resetValue: 1.0
     property bool dimmed: false
+    // Solo and 1/2/3 destination shortcuts. Off on the mic gain fader, which has no solo or destination.
+    property bool stripKeys: true
     property color accentColor: Kirigami.Theme.highlightColor
     readonly property real capHeight: Kirigami.Units.gridUnit * 1.1
     readonly property real capWidth: Kirigami.Units.gridUnit * 1.7
     readonly property real labelSpace: Kirigami.Units.gridUnit * 1.1
     readonly property real capX: Math.round((availableWidth - capWidth - labelSpace) / 2)
+    readonly property real grooveWidth: Kirigami.Units.smallSpacing * 2
+    readonly property real hairline: Math.max(1, Math.round(Kirigami.Units.smallSpacing / 4))
     // Gain is linear = position³, so a dB mark sits at cbrt(10^(dB/20)) along the travel.
     readonly property var scaleMarks: [6, 0, -6, -12, -24, -48]
         .map(db => ({ db: db, at: Math.cbrt(Math.pow(10, db / 20)) / to }))
@@ -63,15 +68,23 @@ QQC2.Slider {
             muteRequested()
             break
         case Qt.Key_S:
+            if (!fader.stripKeys)
+                return
             soloRequested()
             break
         case Qt.Key_1:
+            if (!fader.stripKeys)
+                return
             destinationRequested(0)
             break
         case Qt.Key_2:
+            if (!fader.stripKeys)
+                return
             destinationRequested(1)
             break
         case Qt.Key_3:
+            if (!fader.stripKeys)
+                return
             destinationRequested(2)
             break
         default:
@@ -95,9 +108,9 @@ QQC2.Slider {
             id: groove
             x: fader.capX + Math.round(fader.capWidth / 2 - width / 2)
             y: fader.capHeight / 2
-            width: 4
+            width: fader.grooveWidth
             height: parent.height - fader.capHeight
-            radius: 2
+            radius: Kirigami.Units.smallSpacing / 2
             color: Qt.alpha(Kirigami.Theme.textColor, 0.18)
         }
 
@@ -106,23 +119,23 @@ QQC2.Slider {
             Item {
                 required property var modelData
                 width: parent.width
-                height: 1
+                height: fader.hairline
                 y: Math.round(groove.y + groove.height * (1 - modelData.at))
 
                 Rectangle {
-                    x: groove.x - fader.capWidth / 2 + 4
-                    width: fader.capWidth / 2 - 8
-                    height: 1
+                    x: groove.x - fader.capWidth / 2 + fader.grooveWidth
+                    width: fader.capWidth / 2 - Kirigami.Units.smallSpacing * 2
+                    height: fader.hairline
                     color: Qt.alpha(Kirigami.Theme.textColor, modelData.db === 0 ? 0.5 : 0.25)
                 }
                 Rectangle {
-                    x: groove.x + groove.width + 4
-                    width: fader.capWidth / 2 - 8
-                    height: 1
+                    x: groove.x + groove.width + Kirigami.Units.smallSpacing
+                    width: fader.capWidth / 2 - Kirigami.Units.smallSpacing * 2
+                    height: fader.hairline
                     color: Qt.alpha(Kirigami.Theme.textColor, modelData.db === 0 ? 0.5 : 0.25)
                 }
                 QQC2.Label {
-                    x: groove.x + groove.width / 2 + fader.capWidth / 2 + 1
+                    x: groove.x + groove.width / 2 + fader.capWidth / 2 + fader.hairline
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.db > 0 ? "+" + modelData.db : modelData.db
                     font.pixelSize: Math.round(Kirigami.Units.gridUnit * 0.5)
@@ -138,7 +151,7 @@ QQC2.Slider {
         y: fader.topPadding + fader.visualPosition * (fader.availableHeight - height)
         width: fader.capWidth
         height: fader.capHeight
-        radius: 3
+        radius: Kirigami.Units.smallSpacing * 0.75
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.lighter(Kirigami.Theme.alternateBackgroundColor, 1.9) }
             GradientStop { position: 1; color: Qt.lighter(Kirigami.Theme.alternateBackgroundColor, 1.35) }
@@ -148,15 +161,18 @@ QQC2.Slider {
 
         Rectangle {
             anchors.centerIn: parent
-            width: parent.width - 6
-            height: 2
-            radius: 1
+            width: parent.width - Kirigami.Units.smallSpacing * 1.5
+            height: Kirigami.Units.smallSpacing / 2
+            radius: Kirigami.Units.smallSpacing / 4
             color: fader.accentColor
         }
     }
 
     QQC2.ToolTip.visible: fader.visualFocus || (fader.hovered && !fader.pressed)
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-    QQC2.ToolTip.text: i18nc("@info:tooltip", "%1\nArrows: 1%  Page Up/Down: 10%  Double-click: reset\nM: mute  S: solo  1/2/3: Headphones/Stream/Both",
-                             fader.accessibleName)
+    QQC2.ToolTip.text: fader.stripKeys
+        ? i18nc("@info:tooltip", "%1\nArrows: 1%  Page Up/Down: 10%  Double-click: reset\nM: mute  S: solo  1/2/3: Headphones/Stream/Both",
+                fader.accessibleName)
+        : i18nc("@info:tooltip", "%1\nArrows: 1%  Page Up/Down: 10%  Double-click: reset\nM: mute",
+                fader.accessibleName)
 }

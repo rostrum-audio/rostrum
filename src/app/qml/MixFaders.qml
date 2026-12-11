@@ -131,6 +131,38 @@ Item {
                 }
             }
 
+            // Visible captions under the faders (demo-style); accessible names stay on the faders.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Item {
+                    Layout.preferredWidth: phonesMeter.implicitWidth
+                }
+                QQC2.Label {
+                    Layout.preferredWidth: root.faderWidth
+                    Layout.maximumWidth: root.faderWidth
+                    text: i18nc("@label strip fader", "Headphones")
+                    font: Kirigami.Theme.smallFont
+                    opacity: root.phonesEnabled ? 0.65 : 0.4
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    Accessible.ignored: true
+                }
+                QQC2.Label {
+                    Layout.preferredWidth: root.faderWidth
+                    Layout.maximumWidth: root.faderWidth
+                    text: i18nc("@label strip fader", "Stream")
+                    font: Kirigami.Theme.smallFont
+                    opacity: root.streamEnabled ? 0.65 : 0.4
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    Accessible.ignored: true
+                }
+                Item {
+                    Layout.preferredWidth: streamMeter.implicitWidth
+                }
+            }
+
             QQC2.ToolButton {
                 id: linkButton
                 objectName: "linkButton"
@@ -179,9 +211,6 @@ Item {
                 accentColor: root.accentColor
                 dimmed: !root.chatEnabled
                 accessibleName: i18nc("@label accessible", "%1 voice chat", root.busName)
-                QQC2.ToolTip.text: i18nc("@label fader", "Voice chat")
-                QQC2.ToolTip.visible: hovered
-                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 onEdited: v => { if (enabled) root.chatMoved(v) }
                 Keys.onMenuPressed: root.menuRequested()
                 Keys.onReleased: event => {
@@ -191,6 +220,17 @@ Item {
                     }
                 }
                 Component.onCompleted: root.wire(chatFader)
+            }
+            QQC2.Label {
+                Layout.preferredWidth: root.faderWidth
+                Layout.maximumWidth: root.faderWidth
+                Layout.alignment: Qt.AlignHCenter
+                text: i18nc("@label strip fader", "Voice chat")
+                font: Kirigami.Theme.smallFont
+                opacity: root.chatEnabled ? 0.65 : 0.4
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                Accessible.ignored: true
             }
             QQC2.ToolButton {
                 id: chatMuteButton
