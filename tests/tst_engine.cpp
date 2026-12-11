@@ -724,6 +724,105 @@ private Q_SLOTS:
         QVERIFY(looped.count() > blocked);
     }
 
+    // Discord's capture is WEBRTC VoiceEngine (binary:Discord); its playback is named Discord.
+    void chatLoopSeesDiscordWebRtcCaptureWithNamedPlayback()
+    {
+        auto flush = [] {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::Timer);
+            QCoreApplication::processEvents();
+        };
+        auto monoSource = [](uint32_t id, const char *name, const char *role) {
+            pw::Node n = node(id, name, "Audio/Source/Virtual");
+            n.channels = 1;
+            n.props.insert(QStringLiteral("rostrum.role"), QString::fromLatin1(role));
+            n.serial = QString::number(5000 + id);
+            return n;
+        };
+        auto link = [](uint32_t id, uint32_t outNode, uint32_t outPort, uint32_t inNode, uint32_t inPort) {
+            pw::Link l;
+            l.id = id;
+            l.outNode = outNode;
+            l.outPort = outPort;
+            l.inNode = inNode;
+            l.inPort = inPort;
+            l.serial = QString::number(6000 + id);
+            return l;
+        };
+        pw::Graph g = devices();
+        g.factories.insert(900, QStringLiteral("spa-node-factory"));
+        for (const auto &n : {monoSource(160, "rostrum.filtered", "filtered"),
+                              monoSource(170, "rostrum.chatmic", "chatmic")}) {
+            g.nodes.insert(n.id, n);
+        }
+        pw::Node capture = node(200, "WEBRTC VoiceEngine", "Stream/Input/Audio");
+        capture.appName = QStringLiteral("WEBRTC VoiceEngine");
+        capture.binary = QStringLiteral("Discord");
+        capture.serial = QStringLiteral("7200");
+        g.nodes.insert(capture.id, capture);
+        pw::Node playback = node(210, "Discord", "Stream/Output/Audio");
+        playback.appName = QStringLiteral("Discord");
+        playback.binary = QStringLiteral("Discord");
+        playback.serial = QStringLiteral("7210");
+        g.nodes.insert(playback.id, playback);
+        for (auto p : {port(1600, 160, false, "MONO"), port(1601, 160, true, "MONO"),
+                       port(1700, 170, false, "MONO"), port(1701, 170, true, "MONO"),
+                       port(2000, 200, false, "MONO")}) {
+            g.ports.insert(p.id, p);
+        }
+        g.links.insert(950, link(950, 160, 1601, 170, 1700));
+        g.links.insert(952, link(952, 170, 1701, 200, 2000));
+
+        pw::PwContext pw;
+        engine::Engine engine(&pw);
+        engine.setChatMicWanted(true);
+        engine.createMix();
+        QVERIFY(engine.setBusChat(QStringLiteral("alerts"), true));
+        engine.assignApp({MatchKey::Name, QStringLiteral("Discord")}, QStringLiteral("alerts"), true);
+        pw.testingInstallGraph(g);
+        flush();
+        QVERIFY(engine.chatBlocked(QStringLiteral("alerts")));
+        QCOMPARE(engine.chatLoopApps(), QStringList{QStringLiteral("Discord")});
+    }
+
+    // A reused stream ID must not keep the previous target.object.
+    void forgetNodeClearsStaleTargetObject()
+    {
+        auto flush = [] {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::Timer);
+            QCoreApplication::processEvents();
+        };
+        pw::Graph g = devices();
+        g.factories.insert(900, QStringLiteral("spa-node-factory"));
+        pw::Node music = node(150, "rostrum.music", "Audio/Sink");
+        music.props.insert(QStringLiteral("rostrum.role"), QStringLiteral("bus"));
+        music.props.insert(QStringLiteral("rostrum.bus"), QStringLiteral("music"));
+        music.serial = QStringLiteral("5150");
+        g.nodes.insert(music.id, music);
+        pw::Node playback = node(210, "Firefox", "Stream/Output/Audio");
+        playback.appName = QStringLiteral("Firefox");
+        playback.binary = QStringLiteral("firefox");
+        playback.serial = QStringLiteral("7210");
+        g.nodes.insert(playback.id, playback);
+
+        pw::PwContext pw;
+        engine::Engine engine(&pw);
+        engine.createMix();
+        engine.assignApp({MatchKey::Name, QStringLiteral("Firefox")}, QStringLiteral("music"), true);
+        pw.testingInstallGraph(g);
+        flush();
+        QVERIFY(pw.testingMetadataClears().isEmpty());
+
+        // Same registry ID, new object.serial: forget the old stream before routing the new one.
+        g.nodes[210].serial = QStringLiteral("7211");
+        pw.testingInstallGraph(g);
+        flush();
+        const auto clears = pw.testingMetadataClears();
+        QVERIFY(clears.contains({210u, QStringLiteral("target.object")}));
+        QVERIFY(clears.contains({210u, QStringLiteral("target.node")}));
+    }
+
     // A stream that plays into a chat bus by its own link, not Rostrum's placement, still loops.
     void chatLoopSeesActualLinksNotJustPlacement()
     {
@@ -1110,7 +1209,7 @@ private Q_SLOTS:
         QVERIFY(engine.perMixUnavailable().contains(QStringLiteral("Game")));
         QCOMPARE(engine.perMixUnavailable(), QStringLiteral("PipeWire did not set up the level controls for Game."));
         QCOMPARE(changed.count(), 1);
-        // The sends it made are removed; the fallback holds for the session.
+        // The sends it made are removed; the fallback holds until the retry window.
         QVERIFY(pw.testingDestroyRequests().contains(60));
         QVERIFY(pw.testingDestroyRequests().contains(61));
         pw.testingInstallGraph(g);
@@ -1121,6 +1220,11 @@ private Q_SLOTS:
         QCOMPARE(engine.scene().bus(QStringLiteral("game"))->phonesVolume, 0.3);
         QCOMPARE(linkNames(engine::busLinks(engine.scene(), engine.perMixLevels())),
                  linkNames(engine::busLinks(engine.scene(), false)));
+
+        // After the retry wait, failure clears so sends can be created again (ports still missing
+        // here, so the next timeout will fall back once more).
+        QTRY_VERIFY_WITH_TIMEOUT(engine.perMixUnavailable().isEmpty(), 6000);
+        QVERIFY(engine.perMixLevels());
     }
 
     void duplicateKeepsMixLevels()

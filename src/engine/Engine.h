@@ -564,7 +564,7 @@ protected:
     QHash<QString, QElapsedTimer> m_pendingCreate;
     QSet<uint32_t> m_sendsConfigured; // send nodes this run has put into DSP mode
     QHash<QString, QElapsedTimer> m_sendWaiting; // wanted sends without ports, since first wanted
-    QString m_sendFailure; // set once a send never got ports; cleared only by rebuildMix()
+    QString m_sendFailure; // set when a send never got ports; cleared by rebuildMix() or a retry
     bool m_perMixReported = false;
     QString m_perMixReason;
     QSet<uint32_t> m_pendingDestroy;

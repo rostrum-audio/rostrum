@@ -259,6 +259,12 @@ bool Engine::isOwnedNode(const pw::Node &n) const
 void Engine::forgetNode(uint32_t id)
 {
     m_pendingDestroy.remove(id);
+    // A stream ID can be reused for a new stream before we reconcile. Clear any target Rostrum
+    // left on this subject so the replacement is not stuck on the old bus (or filtered mic).
+    if (m_routed.contains(id) || m_micRouted.contains(id)) {
+        m_pw->clearMetadata(id, QStringLiteral("target.object"));
+        m_pw->clearMetadata(id, QStringLiteral("target.node"));
+    }
     m_routed.remove(id);
     m_appliedStreamVolume.remove(id);
     m_appliedStreamMute.remove(id);
@@ -446,6 +452,18 @@ void Engine::checkSendPorts()
             }
         }
         updatePerMixLevels();
+        // Retry after the same wait: a WirePlumber restart that took longer than the first window
+        // can still bring ports back. rebuildMix() also clears this; this path does not need it.
+        QTimer::singleShot(kSendPortsTimeoutMs, Qt::PreciseTimer, this, [this] {
+            if (m_sendFailure.isEmpty()) {
+                return;
+            }
+            qCInfo(lcEngine) << "retrying per-mix level controls after" << m_sendFailure;
+            m_sendFailure.clear();
+            m_sendWaiting.clear();
+            updatePerMixLevels();
+            scheduleReconcile();
+        });
         scheduleReconcile();
         return;
     }

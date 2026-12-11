@@ -77,6 +77,9 @@ class WorkflowTests(unittest.TestCase):
         text = WORKFLOW.read_text()
         self.assertIn('TZ=America/New_York date +%F', text)
         self.assertIn('--date "$feed_date"', text)
+        # ubuntu:26.04 has no zoneinfo until tzdata is installed with the build deps.
+        self.assertIn('tzdata', text)
+        self.assertIn('test -f /usr/share/zoneinfo/America/New_York', text)
 
 
 if __name__ == '__main__':

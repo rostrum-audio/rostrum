@@ -52,7 +52,7 @@ jobs:
             qml6-module-org-kde-kirigamiaddons-formcard qml6-module-org-kde-kitemmodels \
             qml6-module-qtquick-dialogs qml6-module-qtcore qt6-svg-plugins qt6-wayland \
             qmake6 qt6-declarative-dev-tools curl file patchelf python3 appstream desktop-file-utils dbus \
-            breeze-icon-theme libglib2.0-bin
+            breeze-icon-theme libglib2.0-bin tzdata
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG || github.ref }}
@@ -165,7 +165,9 @@ jobs:
         run: |
           repo="https://github.com/${GITHUB_REPOSITORY}"
           tag="${TAG:-v${{ steps.version.outputs.version }}}"
-          # Match metainfo / changelog dates: New York calendar day, not the runner's UTC date.
+          # Match metainfo / changelog dates: New York calendar day, not the container's UTC date.
+          # ubuntu:26.04 ships without zoneinfo; tzdata is installed with the build dependencies.
+          test -f /usr/share/zoneinfo/America/New_York
           feed_date="$(TZ=America/New_York date +%F)"
           python3 tools/appimage/make-feed.py \
             --version "${{ steps.version.outputs.version }}" \

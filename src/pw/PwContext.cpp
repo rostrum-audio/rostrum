@@ -152,6 +152,7 @@ struct PwContext::Impl
     QList<uint32_t> testingDestroyRequests; // only filled while unconnected
     QList<uint32_t> testingVolumeRequests;  // only filled while unconnected
     QList<uint32_t> testingParamRequests;   // only filled while unconnected
+    QList<QPair<uint32_t, QString>> testingMetadataClears; // only filled while unconnected
     std::optional<QHash<uint32_t, Link>> testingLoopLinks; // only set while unconnected
     Graph graph;
     QHash<uint32_t, QHash<QString, QString>> metadataValues;
@@ -1189,6 +1190,7 @@ bool PwContext::roundtrip(int timeoutMs)
 QList<uint32_t> PwContext::testingDestroyRequests() const { return d->testingDestroyRequests; }
 QList<uint32_t> PwContext::testingVolumeRequests() const { return d->testingVolumeRequests; }
 QList<uint32_t> PwContext::testingParamRequests() const { return d->testingParamRequests; }
+QList<QPair<uint32_t, QString>> PwContext::testingMetadataClears() const { return d->testingMetadataClears; }
 
 void PwContext::testingSetSetting(const QString &key, const QString &value)
 {
@@ -1362,7 +1364,9 @@ bool PwContext::setMetadata(uint32_t subject, const QString &key, const QString 
 bool PwContext::clearMetadata(uint32_t subject, const QString &key)
 {
     if (!d->loop) {
-        return false;
+        d->testingMetadataClears.append({subject, key});
+        d->metadataValues[subject].remove(key);
+        return true;
     }
     pw_thread_loop_lock(d->loop);
     const bool sent = d->metadata;

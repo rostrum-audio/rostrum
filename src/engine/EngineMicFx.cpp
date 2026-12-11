@@ -350,6 +350,17 @@ void Engine::reconcileMicFx()
             m_pw->setPortConfig(fx.id, true, 1);
             m_fxConfigured = fx.id;
             m_fxGraphClock.start();
+        } else if (m_fxVerified) {
+            // WirePlumber can strip ports one by one after the node has been up. Re-ask instead of
+            // latching Failed; the usual load timeout still applies if they never come back.
+            qCInfo(lcEngine) << "mic filter node" << fx.id << "lost its ports; requesting them again";
+            m_pw->setPortConfig(fx.id, false, 1);
+            m_pw->setPortConfig(fx.id, true, 1);
+            m_fxVerified = false;
+            m_fxGraphNode = 0;
+            m_fxGraphJson.clear();
+            m_fxGraphControls.clear();
+            m_fxGraphClock.start();
         } else if (m_fxGraphClock.isValid() && m_fxGraphClock.elapsed() > kFxLoadTimeoutMs) {
             qCWarning(lcEngine) << "mic filter node" << fx.id << "has no ports";
             m_fxFailed = true;
@@ -599,8 +610,9 @@ void Engine::updateChatLoop()
     const pw::Node *chat = chatMicNode();
     if (chat && m_mixEnabled) {
         const auto &g = m_pw->graph();
-        // Both sides use identify(...).key: the same program gives the same key for its playback
-        // and its capture stream.
+        // Both sides use chatLoopKeys(...): the same program usually shares identify().key, and a
+        // capture that fell back to a known binary (Discord's WEBRTC VoiceEngine) also matches
+        // playback keyed by that app's name.
         QSet<QString> onChat;
         QHash<QString, QString> names;
         for (const auto &n : g.nodes) {
@@ -611,8 +623,10 @@ void Engine::updateChatLoop()
             const bool toChat = linked(chat->id, n.id) || namesNode(*chat, target);
             if (toChat) {
                 const MicRecognised &r = recogniseCapture(n);
-                onChat.insert(r.identity.key.toString());
-                names.insert(r.identity.key.toString(), r.identity.displayName);
+                for (const QString &key : chatLoopKeys(r.identity)) {
+                    onChat.insert(key);
+                    names.insert(key, r.identity.displayName);
+                }
             }
         }
         if (!onChat.isEmpty()) {
@@ -623,11 +637,13 @@ void Engine::updateChatLoop()
                 }
                 const StreamProps props = propsOf(n);
                 const AppIdentity id = identify(props);
-                const QString key = id.key.toString();
+                const QStringList keys = chatLoopKeys(id);
                 // Intended placement (Rostrum's rule / auto-assign).
                 const Placement p = place(n, props, id);
                 if (m_scene.bus(p.busId)) {
-                    byBus.insert(p.busId, key);
+                    for (const QString &key : keys) {
+                        byBus.insert(p.busId, key);
+                    }
                 }
                 // Actual links / target: a stream that plays into a chat bus on its own, not
                 // placed by Rostrum, still loops if it also records the chat mic.
@@ -638,7 +654,9 @@ void Engine::updateChatLoop()
                     }
                     const pw::Node *busNode = g.nodeByName(b.nodeName());
                     if (busNode && (linked(n.id, busNode->id) || namesNode(*busNode, target))) {
-                        byBus.insert(b.id, key);
+                        for (const QString &key : keys) {
+                            byBus.insert(b.id, key);
+                        }
                     }
                 }
             }
