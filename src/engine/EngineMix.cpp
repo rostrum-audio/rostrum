@@ -13,6 +13,7 @@ namespace rostrum::engine {
 
 namespace {
 constexpr qint64 kLinkRetryMs = 3000;
+constexpr int kHeadphonesErrorDebounceMs = 2000;
 // Put an outside volume/mute change back at most once a second. Continuous polling is unnecessary:
 // BusLevelsChanged already reports the scene values, and a single-shot recheck covers a quiet
 // outside mixer that stays connected and sends nothing more inside that window.
@@ -868,9 +869,9 @@ void Engine::reconcileDevices()
     if (const pw::Node *sink = resolveSink(); sink && isBluetoothNode(*sink) && sink->error) {
         if (!m_headphonesErrorSince.isValid()) {
             m_headphonesErrorSince.start();
-            // Re-check after the debounce window even if the graph stays quiet.
-            QTimer::singleShot(2100, this, [this] { scheduleReconcile(); });
-        } else if (m_headphonesErrorSince.elapsed() >= 2000) {
+            // A coarse timer can fire early and leave a quiet graph without another check.
+            QTimer::singleShot(kHeadphonesErrorDebounceMs, Qt::PreciseTimer, this, &Engine::scheduleReconcile);
+        } else if (m_headphonesErrorSince.elapsed() >= kHeadphonesErrorDebounceMs) {
             unhealthy = true;
         }
     } else {

@@ -1585,14 +1585,17 @@ private Q_SLOTS:
         buds.props.insert(QStringLiteral("api.bluez5.profile"), QStringLiteral("a2dp-sink"));
         buds.error = true;
         g.nodes.insert(60, buds);
+        QElapsedTimer sinceError;
+        sinceError.start();
         pw.testingInstallGraph(g);
         pw.testingSetDefaults(QStringLiteral("bluez_output.dead.a2dp-sink"), QStringLiteral("alsa_input.webcam"));
         engine.setHeadphoneDevice(QStringLiteral("bluez_output.dead.a2dp-sink"));
         engine.setHeadphonesBtAddress(addr);
         flush();
         QVERIFY(!engine.headphonesTransportUnhealthy());
-        // Debounce is 2 s plus a 2.1 s singleShot reconcile; wait for the flag, not a fixed sleep.
+        // The error must persist for two seconds, even with no further graph events.
         QTRY_VERIFY_WITH_TIMEOUT(engine.headphonesTransportUnhealthy(), 5000);
+        QVERIFY(sinceError.elapsed() >= 2000);
 
         buds.error = false;
         buds.running = true;
