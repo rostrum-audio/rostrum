@@ -112,7 +112,7 @@ fast; check what they offer today. This list was checked in December 2026.
 
 Five minutes to a split stream:
 
-1. **Start Rostrum** with the AppImage ([download and launch](#appimage-040-x86_64)),
+1. **Start Rostrum** with the AppImage ([download and launch](#appimage-050-x86_64)),
    from the app menu after a source install, or run `./build/src/app/rostrum`. Fully quit any
    existing instance first; closing its window may leave it in the tray.
 2. **Run first-time setup.** Follow the short steps, with a summary at the end:
