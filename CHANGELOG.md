@@ -22,6 +22,10 @@ in the release notes. Each release's page has its notes and downloads:
 
 ### Fixed
 
+- Rostrum now warns when Bluetooth headphones stay in an error state for two seconds, even
+  if nothing else changes in PipeWire.
+- The README’s “download and launch” link now opens the AppImage installation instructions.
+- The update feed now uses the same New York release date as the changelog and app metadata.
 - AppImage update downloads include every received byte in the SHA-256 check, so a multi-chunk
   reply cannot fail the checksum when the file is intact.
 - Skipping setup during “Set Up OBS…” no longer opens the OBS dialog over the Mixer afterward.
