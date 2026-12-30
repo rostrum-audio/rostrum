@@ -10,8 +10,8 @@ the frequency tells which one arrived where. At full level the chat send's half 
 summing two channels into one, so both tones reach the chat mic at the test level (amplitude 0.1).
 
 Routing claims are checked in the graph. The claims about which links ever existed (an app never
-recorded the raw mic, moved before the chat mic went) use pw-mon, which reports every link the
-daemon creates and every object it removes in order, so a link shorter than a graph poll is seen.
+recorded the raw mic, moved before the chat mic went) use a registry listener to capture link additions
+and removals in order, including links shorter than a graph poll.
 """
 import argparse
 import array
@@ -57,6 +57,7 @@ ABSENT = 0.001
 # Voice and clip come back from a panic in the same volume pass; one quantum is about 5 ms.
 TOGETHER_MS = 50
 PLUGIN = None
+REGISTRY = None
 
 SCENE = '''format = 1
 name = "{name}"
@@ -164,31 +165,33 @@ class Recording:
 class Monitor:
     """The private daemon's registry events from now on, in order: links added and objects removed."""
 
-    def __init__(self, s):
+    def __init__(self, s, chat_id, app_id):
         self.s = s
-        self.path = s.root / f"pw-mon-{uuid.uuid4().hex}.txt"
+        self.path = s.root / f"registry-{uuid.uuid4().hex}.txt"
         output = self.path.open("wb")
         s.files.append(output)
-        self.job = s.spawn(["pw-mon", "-N", "-o", "-a"], output)
-        # It lists the existing objects once it is bound to the registry; later events follow in order.
-        s.wait("pw-mon bound to the private registry", lambda: "added:" in self.path.read_text(errors="replace"))
+        self.job = s.spawn([str(REGISTRY)], output)
+        s.wait("initial registry snapshot", lambda: "ready\n" in self.path.read_text())
+        initial = self.path.read_text().split("ready\n", 1)[0]
+        if not re.search(rf"(?m)^link \d+ {chat_id} {app_id}$", initial):
+            raise Failure(f"initial registry snapshot lacks Chat Mic link {chat_id} -> {app_id}")
 
     def stop(self):
-        """Stop watching (pw-mon flushes on exit) and return (kind, id, from node, to node) events."""
+        """Return the initial links and all subsequent events through the final sync."""
         self.s.stop(self.job)
+        lines = self.path.read_text().splitlines()
+        if self.job.returncode != 0 or not lines or lines[-1] != "done":
+            raise Failure("registry monitor stopped before draining events")
         events = []
-        for block in re.split(r"(?m)^(?=added:|changed:|removed:)", self.path.read_text(errors="replace")):
-            kind = block.split(":", 1)[0]
-            found = re.search(r"(?m)^\tid: (\d+)$", block)
-            if not found:
+        for line in lines[:-1]:
+            if line == "ready":
                 continue
-            if kind == "removed":
-                events.append(("removed", int(found.group(1)), None, None))
-            elif kind == "added" and "type: PipeWire:Interface:Link" in block:
-                out = re.search(r"output-node-id: (\d+)", block)
-                into = re.search(r"input-node-id: (\d+)", block)
-                if out and into:
-                    events.append(("link", int(found.group(1)), int(out.group(1)), int(into.group(1))))
+            if match := re.fullmatch(r"removed (\d+)", line):
+                events.append(("removed", int(match[1]), None, None))
+            elif match := re.fullmatch(r"link (\d+) (\d+) (\d+)", line):
+                events.append(("link", int(match[1]), int(match[2]), int(match[3])))
+            else:
+                raise Failure(f"unexpected registry event: {line!r}")
         return events
 
 
@@ -463,7 +466,7 @@ def capture_app_moves_to_chatmic_and_back(s):
     app.heard(VOICE_HZ, CLIP_HZ)
     stays(s, APP, app_id, chat_serial, "Backup")
 
-    monitor, since = Monitor(s), len(rostrum.text())
+    monitor, since = Monitor(s, chat_id, app_id), len(rostrum.text())
     mark = app.size()
     rostrum.send("chat:sounds=0")
     app.heard(VOICE_HZ)
@@ -514,7 +517,7 @@ def filters_toggle_keeps_apps_on_chatmic(s):
     records(s, APP, CHAT, chat_serial, "Studio Voice on")
     app_id, chat_id = node_id(s, APP), node_id(s, CHAT)
     app.heard(VOICE_HZ, CLIP_HZ)
-    monitor = Monitor(s)
+    monitor = Monitor(s, chat_id, app_id)
     for label, enabled, request, processed in (("Studio Voice off", False, "settings", False),
                                                ("Studio Voice on again", True, "settings", True),
                                                ("filter library failed", None, "unavailable", False),
@@ -546,7 +549,7 @@ def scene_switch(s):
     records(s, APP, CHAT, chat_serial, "Live")
     app_id, chat_id = node_id(s, APP), node_id(s, CHAT)
     app.heard(VOICE_HZ, CLIP_HZ)
-    monitor = Monitor(s)
+    monitor = Monitor(s, chat_id, app_id)
     rostrum.send("scene=Quiet")
     s.wait("Quiet: chat send removed", lambda: s.node(s.graph(), SEND) is None)
     app.heard(VOICE_HZ)
@@ -573,7 +576,7 @@ def wireplumber_restart(s):
     their links. Rostrum links its own again; the test links the voice feed again, as a real mic comes
     back with its device. While filtered is not linked into the chat mic, Rostrum counts the chat mic
     as not in use. The app was already on it, so its target stays the chat mic: the log must not send
-    it to the raw mic during a restart. WirePlumber's own default link can show in pw-mon, so the
+    it to the raw mic during a restart. WirePlumber's own default link can appear in the registry, so the
     check is the log."""
     mic(s)
     voice(s)
@@ -599,7 +602,7 @@ def wireplumber_restart(s):
         stays(s, APP, app_id, chat_serial, f"after restart {attempt}")
         if f'raw mic for "{APP}"' in rostrum.text()[since:]:
             raise Failure(f"restart {attempt} sent {APP} to the raw mic")
-    monitor, since = Monitor(s), len(rostrum.text())
+    monitor, since = Monitor(s, chat_id, app_id), len(rostrum.text())
     rostrum.send("chat:sounds=0")
     rostrum.send("save=1")
     s.wait("chat mic removed", lambda: s.node(s.graph(), CHAT) is None)
@@ -806,18 +809,20 @@ CASES = (clip_reaches_chat_once, mic_mute_keeps_clips, panic_silences_chat, capt
 
 
 def main():
-    global PLUGIN
+    global PLUGIN, REGISTRY
     for sig in safety.INTERRUPTS:
         signal.signal(sig, lambda signum, _: (_ for _ in ()).throw(Failure(f"Interrupted by {signum}")))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("driver", type=Path)  # levels.run_case reads it from sys.argv[1]
     parser.add_argument("plugin", type=Path)
+    parser.add_argument("registry", type=Path)
     parser.add_argument("--case", choices=[case.__name__ for case in CASES], action="append")
     args = parser.parse_args()
     if Path(sys.argv[1]) != args.driver:
         parser.error("give the driver first")
     args.driver.resolve(strict=True)
     PLUGIN = args.plugin.resolve(strict=True)
+    REGISTRY = args.registry.resolve(strict=True)
     try:
         for case in CASES:
             if args.case and case.__name__ not in args.case:
