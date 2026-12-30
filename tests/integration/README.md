@@ -366,8 +366,8 @@ pace the worker keeps up at 256, 512 and 2048-sample blocks.
 
 ## Sounds in voice chat
 
-`audio_chat_mic` (`chat-mic.py`, registered when the DSP plugin is built; needs `pw-mon` and
-`pw-metadata`) checks Rostrum Chat Mic. A bus with voice chat on feeds `rostrum.<bus>.chat` into
+`audio_chat_mic` (`chat-mic.py`, registered when the DSP plugin is built; needs `pw-metadata`)
+checks Rostrum Chat Mic. A bus with voice chat on feeds `rostrum.<bus>.chat` into
 `rostrum.chatmic`, which also takes `rostrum.filtered` (the voice), and apps that record the mic
 move onto it. Each case starts a fresh private session with saved scenes under the private config.
 Their one playback bus, Sounds, goes to both mixes with VOD off and chat at full level. A 440 Hz clip
@@ -375,7 +375,12 @@ plays on Sounds and a 220 Hz voice feeds the fake mic. Both reach the chat mic a
 the send's half gain makes up for summing two channels into one. A tone that must be absent has to
 stay 40 dB below that level, and silence uses the harness's −100 dBFS bar. The call app is a
 `pw-cat` recording with no target, so WirePlumber links it to the default source, the fake mic
-(given priority 3000 so it beats the headphones' monitor). The cases are:
+(given priority 3000 so it beats the headphones' monitor).
+
+`rostrum-test-registry` reads link endpoints and removals directly from the private PipeWire
+registry. `pw-mon` waits for link info after binding and can print a later removal first. The
+monitor confirms the initial Chat Mic link before each watch and drains pending events
+with a final core sync. The cases are:
 
 - `clip_reaches_chat_once`: the clip is on the chat mic and on the Stream Mix at the bus level (a
   second path would double it), and `rostrum.mic`, `rostrum.filtered` and `rostrum.vod` are silent.
@@ -391,21 +396,21 @@ stay 40 dB below that level, and silence uses the harness's −100 dBFS bar. The
   live chat toggle takes the clip off and puts it back without changing the app's target. Chat off
   live, then saved, keeps the app there while another saved scene still chats, and so does
   switching to that scene. Once no scene chats, the app ends on filtered and the chat mic goes.
-  `pw-mon` must show filtered linked into the app before the chat mic was removed, and no link
+  The registry must show filtered linked into the app before the chat mic was removed, and no link
   from the raw mic into the app or filtered. The log must show the move before the removal, and
   the recording may go silent only for one handoff (150 ms).
 - `filters_toggle_keeps_apps_on_chatmic`: Studio Voice off, on, failed and back. Each time
   filtered is fed by one path, the app keeps its chat mic target and hears voice and clip, and
-  `pw-mon` sees nothing but the chat mic linked into it.
+  the monitor sees nothing but the chat mic linked into it.
 - `scene_switch` (Studio Voice off): scenes without chat, or with chat muted, take the clip off the
   chat mic. The app stays on the same chat mic node and the Stream Mix keeps the clip.
 - `wireplumber_restart`: an app on the chat mic is back on it after each of two WirePlumber
   restarts. Afterwards, with chat off everywhere, it still goes to filtered before the chat mic is
-  removed, never through the raw mic (the same `pw-mon` and log checks). A starting WirePlumber
+  removed, never through the raw mic (the same registry and log checks). A starting WirePlumber
   rebuilds the ports of the fake mic, filtered and the chat mic, which drops their links. Rostrum
   links its own again and the test links the voice feed again. While filtered is not linked into
   the chat mic, Rostrum counts the chat mic as not in use. The app was already on it, so the log
-  must not send it to the raw mic during a restart. `pw-mon` is not used for that check: WirePlumber
+  must not send it to the raw mic during a restart. The registry is not used for that check: WirePlumber
   can link the app to the default source itself.
 - `pipewire_restart`: PipeWire and WirePlumber are stopped and started again, and Rostrum
   reconnects once the test asks. The chat mic comes back under a new serial, the call app is moved
